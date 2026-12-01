@@ -1888,11 +1888,12 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       setStatus('saved', res.savedAt || '');
       toast('위치를 저장했습니다');
       if (window.navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
-    }, function () {
+    }, function (err) {
       inFlight[flag] = false;
       sv.disabled = false;
       re.disabled = false;
       x.disabled = false;
+      if (err && err.auth) return;   /* 비밀번호가 풀리면 잠금 화면이 안내를 맡는다 */
       setStatus('failed');
       toast('위치를 저장하지 못했습니다 · 시트 연결을 확인해 주세요');
     });
