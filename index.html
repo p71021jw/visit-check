@@ -273,6 +273,25 @@ body.mc-open #map{height:calc(100vh - 503px);height:calc(100dvh - 503px);min-hei
 .mc-info p{margin:0;font-size:10.5px;line-height:1.5;color:var(--sub);word-break:break-all}
 .mc-x{flex:0 0 auto;width:26px;height:26px;border:0;border-radius:50%;background:#EEF3F1;color:#5E726B;
   font:inherit;font-size:13px;line-height:1;cursor:pointer;padding:0}
+/* 위치수정 안내 배너(지도 위) · 미리보기 핀 */
+.posbanner{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;align-items:center;gap:8px;
+  padding:7px 8px 7px 11px;border-radius:11px;background:rgba(255,255,255,.97);
+  border:1px solid #F0C7BF;box-shadow:0 4px 14px rgba(2,48,40,.22)}
+.posbanner[hidden]{display:none}
+.posbanner .pb-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.posbanner b{font-size:11.5px;font-weight:800;line-height:1.3;color:#A62B1A;letter-spacing:-.01em}
+.posbanner span{font-size:10px;line-height:1.3;color:#6D8279;font-feature-settings:"tnum"}
+.posbanner span[hidden]{display:none}
+.posbanner .pb-x{flex:0 0 auto;border:0;border-radius:8px;background:#F3F8F6;color:#4C635C;font:inherit;
+  font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer}
+.posbanner .pb-x:active{background:#E7F0ED}
+#map.pin-edit{cursor:crosshair}
+#map.pin-edit .pin{pointer-events:none}
+.newpin{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.newpin b{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #C0392B;
+  box-shadow:0 2px 8px rgba(0,0,0,.38)}
+.newpin span{background:#C0392B;color:#fff;font-size:9.5px;font-weight:800;line-height:1;
+  padding:3px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 /* 하단 카드 버튼 — 전화 · 완료 · 티맵 · 카카오 네 칸이 344px 폭에서도 한 줄에 들어간다 */
 .mc-acts{display:flex;gap:5px;margin-top:9px}
 .mc-acts .btn{height:38px;font-size:11.5px;min-width:0;padding:0 4px;gap:4px;white-space:nowrap}
@@ -282,6 +301,16 @@ body.mc-open #map{height:calc(100vh - 503px);height:calc(100dvh - 503px);min-hei
 .mc-acts .btn.done{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
 .mc-acts .btn.done.on{background:#0B9075;border-color:#0B9075}
 .mc-acts .btn.done:disabled{opacity:.6}
+/* .btn 이 display:flex 라 hidden 속성만으로는 숨지 않는다 */
+.mc-acts .btn[hidden]{display:none}
+/* 위치수정 — 위 네 칸(전화·완료·티맵·카카오) 아래 같은 글자 크기로 한 칸 더 */
+.mc-acts.sub{margin-top:5px}
+.mc-acts .btn.pos{border-color:#BCDBD1;color:#00695A;background:#F3FAF7;font-weight:700}
+.mc-acts .btn.pos.save{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
+.mc-acts .btn.pos.save:disabled{background:#C9D8D3;border-color:#C9D8D3;color:#fff}
+.mc-acts .btn.pos.re{border-color:#D7E3DF;color:#4C635C;background:#FAFCFB}
+.mc-acts .btn.pos.re:disabled{color:#A6B6B1;border-style:dashed;background:#FBFCFC}
+.mc-acts .btn.pos.x{border-color:#EED3CD;color:#A62B1A;background:#FFFBFA}
 @media (max-width:359.98px){
   .mc-acts{gap:4px}
   .mc-acts .btn{font-size:10.5px;padding:0 2px;gap:3px}
@@ -430,6 +459,10 @@ body.hist-open{overflow:hidden}
 
 <section id="mapview" hidden>
   <div class="mapwrap">
+    <div class="posbanner" id="posbanner" role="status" aria-live="polite" hidden>
+      <div class="pb-txt"><b id="posbanner-txt">지도에서 새 위치를 콕 누르세요</b><span id="posbanner-ll" hidden></span></div>
+      <button class="pb-x" id="posbanner-x" type="button">취소</button>
+    </div>
     <div id="map"></div>
     <button class="mylocbtn" id="myloc" type="button" aria-label="내 위치로 지도 이동">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2"/></svg><span id="myloc-txt">내 위치</span>
@@ -463,6 +496,12 @@ body.hist-open{overflow:hidden}
       <button class="btn done" id="mc-done" type="button">완료</button>
       <a class="btn map tmap" id="mc-tmap" href="#" rel="noopener" aria-label="티맵으로 길찾기">티맵</a>
       <a class="btn map kakao" id="mc-route" href="#" rel="noopener" aria-label="카카오맵으로 길찾기">카카오</a>
+    </div>
+    <div class="mc-acts sub" id="mc-posacts">
+      <button class="btn pos" id="mc-pos" type="button" aria-label="지도에서 핀 위치 수정"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21.2s6.6-6.1 6.6-10.7a6.6 6.6 0 0 0-13.2 0C5.4 15.1 12 21.2 12 21.2z"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor" stroke="none"/></svg>위치수정</button>
+      <button class="btn pos save" id="mc-pos-save" type="button" hidden disabled>이 위치로 저장</button>
+      <button class="btn pos re" id="mc-pos-re" type="button" hidden disabled>다시 찍기</button>
+      <button class="btn pos x" id="mc-pos-x" type="button" hidden>취소</button>
     </div>
   </div>
 </div>
@@ -568,7 +607,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     myPos: null,
     myOverlay: null,
     myDenied: false,
-    wantPan: false
+    wantPan: false,
+    /* 위치수정 — 지도 탭에서 핀 위치를 직접 옮길 때 */
+    editOn: false,
+    editPos: null,
+    editOverlay: null
   };
 
   /* ── 작은 도우미 ──────────────────────────────────── */
@@ -832,6 +875,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       task = apiPost({ action: 'memo', sheetType: args[0], row: args[1], memo: args[2] });
     } else if (method === 'saveVisitDate') {
       task = apiPost({ action: 'visitDate', sheetType: args[0], row: args[1], visitDate: args[2], slot: args[3] });
+    } else if (method === 'updateCoord') {
+      task = apiPost({ action: 'updateCoord', sheetType: args[0], row: args[1], lat: args[2], lng: args[3] });
     } else {
       if (onFail) onFail(new Error('알 수 없는 호출입니다: ' + method));
       return;
@@ -864,6 +909,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   /* 비밀번호를 지우고 잠금 화면으로 되돌린다 (기기에는 남기지 않는다) */
   function lockOut(msg) {
+    if (M.editOn) cancelCoordEdit();
     savePass('');
     S.reg = [];
     S.bal = [];
@@ -1240,6 +1286,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   /* ── 렌더 ─────────────────────────────────────────── */
   function render() {
+    if (M.editOn) cancelCoordEdit();   /* 탭·보기를 옮기면 위치수정은 접는다 */
     renderTabs();
     $('list').hidden = (S.view === 'map');
     $('mapview').hidden = (S.view !== 'map');
@@ -1309,7 +1356,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   function mapNote(msg) {
     var n = $('mapnote');
-    if (!msg) { n.innerHTML = '<b>핀 번호가 방문 순서</b>입니다. 핀을 누르면 아래 카드에서 전화·완료 체크·티맵·카카오 길찾기를 할 수 있습니다. 오른쪽 아래 <b>내 위치</b> 버튼을 누르면 현재 위치로 이동합니다.'; return; }
+    if (!msg) { n.innerHTML = '<b>핀 번호가 방문 순서</b>입니다. 핀을 누르면 아래 카드에서 전화·완료 체크·티맵·카카오 길찾기를 할 수 있습니다. 핀 위치가 틀렸으면 카드의 <b>위치수정</b>으로 바로잡습니다. 오른쪽 아래 <b>내 위치</b> 버튼을 누르면 현재 위치로 이동합니다.'; return; }
     if (msg === 'nokey') {
       n.innerHTML = '지도 키가 아직 없습니다. <b>index.html</b> 맨 위 <b>KAKAO_JS_KEY</b> 한 곳에 카카오 JavaScript 키를 넣고 다시 배포하면 지도가 뜹니다. (지금도 목록·체크·메모는 정상 동작합니다)';
     } else if (msg === 'sdk') {
@@ -1687,6 +1734,128 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     setTimeout(function () {
       if (M.selKey && !$('mapcard').hidden) syncMapBox(selPos);
     }, 90);   /* 폰트·줄바꿈으로 카드 높이가 확정된 뒤 한 번 더 맞춤 */
+    syncCoordEditUI();   /* 위치수정 중이면 카드 아래 줄·배너를 수정 상태로 유지 */
+  }
+
+  /* ── 위치수정 (지도에서 핀 위치 바로잡기) ───────────────
+     지도 카드의 [위치수정] → 지도 위에 안내 배너가 뜨고, 지도를 누르면 그 자리에
+     미리보기 핀이 찍힌다. [이 위치로 저장]을 누르면 Apps Script(updateCoord)가
+     정기방문_체크표 그 행의 M·N열(위도·경도)을 바꾸고, 화면 데이터와 핀도 바로 옮긴다. */
+  function coordLLText(p) {
+    if (!p) return '';
+    return Number(p.lat).toFixed(5) + ', ' + Number(p.lng).toFixed(5);
+  }
+
+  function clearCoordPreview() {
+    if (M.editOverlay) {
+      try { M.editOverlay.setMap(null); } catch (e) {}
+      M.editOverlay = null;
+    }
+    M.editPos = null;
+  }
+
+  /** 지도를 누른 자리에 미리보기 핀(새 위치)을 찍는다 */
+  function setCoordPreview(lat, lng) {
+    var kakao = window.kakao;
+    var la = Number(lat), ln = Number(lng);
+    if (!kakao || !M.map || !isFinite(la) || !isFinite(ln)) return;
+    clearCoordPreview();
+    M.editPos = { lat: la, lng: ln };
+    var el = document.createElement('div');
+    el.className = 'newpin';
+    el.innerHTML = '<b></b><span>새 위치</span>';
+    M.editOverlay = new kakao.maps.CustomOverlay({
+      position: new kakao.maps.LatLng(la, ln),
+      content: el,
+      xAnchor: 0.5,
+      yAnchor: 0.5,
+      clickable: false,
+      zIndex: 8
+    });
+    M.editOverlay.setMap(M.map);
+  }
+
+  /** 수정 상태에 맞춰 카드 아래 줄·지도 배너를 바꾼다 */
+  function syncCoordEditUI() {
+    var on = !!M.editOn;
+    var mapEl = $('map'), banner = $('posbanner');
+    if (mapEl) mapEl.classList.toggle('pin-edit', on);
+    if (banner) banner.hidden = !on;
+    $('mc-pos').hidden = on;
+    $('mc-pos-save').hidden = !on;
+    $('mc-pos-re').hidden = !on;
+    $('mc-pos-x').hidden = !on;
+    var sv = $('mc-pos-save'), re = $('mc-pos-re');
+    if (sv) sv.disabled = !M.editPos;
+    if (re) re.disabled = !M.editPos;
+    var t = $('posbanner-txt'), ll = $('posbanner-ll');
+    if (t) t.textContent = M.editPos ? '이 자리로 옮길까요?' : '지도에서 새 위치를 콕 누르세요';
+    if (ll) {
+      ll.textContent = coordLLText(M.editPos);
+      ll.hidden = !M.editPos;
+    }
+  }
+
+  function startCoordEdit() {
+    var it = S.byKey[M.selKey];
+    if (!it || it.type !== 'regular') return;
+    if (!M.ready || !M.map) { toast('지도를 먼저 불러와야 위치를 고칠 수 있습니다'); return; }
+    if (M.editOn) return;
+    M.editOn = true;
+    clearCoordPreview();
+    syncCoordEditUI();
+  }
+
+  function cancelCoordEdit() {
+    if (!M.editOn) return;
+    M.editOn = false;
+    clearCoordPreview();
+    syncCoordEditUI();
+  }
+
+  /** 미리보기 핀 자리를 시트 M·N열에 저장하고 화면·지도 핀을 즉시 옮긴다 */
+  function saveCoordEdit() {
+    var it = S.byKey[M.selKey];
+    if (!it || it.type !== 'regular' || !M.editPos) return;
+    var sv = $('mc-pos-save'), re = $('mc-pos-re'), x = $('mc-pos-x');
+    if (sv.disabled) return;
+    var la = Math.round(M.editPos.lat * 1e6) / 1e6;
+    var ln = Math.round(M.editPos.lng * 1e6) / 1e6;
+    var flag = 'pos' + keyOf(it);
+    sv.disabled = true;
+    re.disabled = true;
+    x.disabled = true;
+    setStatus('busy', '위치 저장 중…');
+    inFlight[flag] = true;
+    srv('updateCoord', [it.type, it.row, la, ln], function (res) {
+      inFlight[flag] = false;
+      x.disabled = false;
+      re.disabled = false;
+      if (!res || res.ok !== true) {
+        sv.disabled = false;
+        setStatus('failed');
+        var msg = (res && res.error) ? String(res.error) : '';
+        if (msg.indexOf('알 수 없는 요청') >= 0) toast('위치수정은 Apps Script 새 버전을 배포한 뒤에 저장됩니다');
+        else toast('위치를 저장하지 못했습니다 · 시트 연결을 확인해 주세요');
+        return;
+      }
+      it.lat = (typeof res.lat === 'number') ? res.lat : la;
+      it.lng = (typeof res.lng === 'number') ? res.lng : ln;
+      M.editOn = false;
+      clearCoordPreview();
+      syncCoordEditUI();
+      renderMap();            /* 새 좌표로 핀을 다시 찍고 그 자리로 지도를 맞춘다 */
+      setStatus('saved', res.savedAt || '');
+      toast('위치를 저장했습니다');
+      if (window.navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
+    }, function () {
+      inFlight[flag] = false;
+      sv.disabled = false;
+      re.disabled = false;
+      x.disabled = false;
+      setStatus('failed');
+      toast('위치를 저장하지 못했습니다 · 시트 연결을 확인해 주세요');
+    });
   }
 
   function initMap() {
@@ -1714,6 +1883,16 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
         else if (items.length) center = new kakao.maps.LatLng(items[0].lat, items[0].lng);
         M.map = new kakao.maps.Map($('map'), { center: center, level: sel ? 4 : 7 });
         M.map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+        /* 지도를 누르면 그 자리를 새 위치로 — 위치수정 중일 때만 반응한다 */
+        if (kakao.maps.event && kakao.maps.event.addListener) {
+          kakao.maps.event.addListener(M.map, 'click', function (ev) {
+            if (!M.editOn) return;
+            var ll = ev && ev.latLng;
+            if (!ll) return;
+            setCoordPreview(ll.getLat(), ll.getLng());
+            syncCoordEditUI();
+          });
+        }
         M.ready = true;
         M.failed = '';
         renderMap();
@@ -2294,6 +2473,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   function busyEditing() {
     if (pendingWrites > 0) return true;
     for (var k in inFlight) { if (inFlight[k]) return true; }
+    if (M.editOn) return true;                                  /* 위치수정 중 */
     if (document.querySelector('.vdedit')) return true;      /* 날짜 입력칸 열림 */
     var ae = document.activeElement;
     if (ae && ae.classList && ae.classList.contains('memo')) return true;
@@ -2460,6 +2640,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   /* 지도 하단 카드 */
   function closeMapCard() {
+    cancelCoordEdit();
     M.selKey = '';
     $('mapcard').hidden = true;
     document.body.classList.remove('mc-open');
@@ -2468,6 +2649,16 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (M.ready) renderMapPinsOnly();
   }
   $('mc-x').addEventListener('click', closeMapCard);
+
+  /* 위치수정 — 카드 아래 줄과 지도 배너의 버튼들 */
+  $('mc-pos').addEventListener('click', startCoordEdit);
+  $('mc-pos-save').addEventListener('click', saveCoordEdit);
+  $('mc-pos-re').addEventListener('click', function () {
+    clearCoordPreview();
+    syncCoordEditUI();
+  });
+  $('mc-pos-x').addEventListener('click', cancelCoordEdit);
+  $('posbanner-x').addEventListener('click', cancelCoordEdit);
 
   /* 내 위치 버튼 */
   $('myloc').addEventListener('click', onMyLocClick);
