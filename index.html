@@ -611,7 +611,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     /* 위치수정 — 지도 탭에서 핀 위치를 직접 옮길 때 */
     editOn: false,
     editPos: null,
-    editOverlay: null
+    editOverlay: null,
+    editPe: null
   };
 
   /* ── 작은 도우미 ──────────────────────────────────── */
@@ -1781,6 +1782,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     var mapEl = $('map'), banner = $('posbanner');
     if (mapEl) mapEl.classList.toggle('pin-edit', on);
     if (banner) banner.hidden = !on;
+    pinsPassThrough(on);   /* 번호 핀이 손가락 입력을 받지 않도록 */
     $('mc-pos').hidden = on;
     $('mc-pos-save').hidden = !on;
     $('mc-pos-re').hidden = !on;
@@ -1793,6 +1795,40 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (ll) {
       ll.textContent = coordLLText(M.editPos);
       ll.hidden = !M.editPos;
+    }
+  }
+
+  /**
+   * 수정 중에는 번호 핀을 지나 지도가 탭을 받도록 한다.
+   * 카카오 CustomOverlay 는 content 를 여러 겹의 div 로 감싸 지도 안에 붙이므로, content 부터
+   * 지도 컨테이너 바로 아래까지 모든 감싸는 요소의 pointer-events 를 none 으로 바꿔 둔다
+   * (끝나면 원래 값으로 되돌린다).
+   */
+  function pinsPassThrough(on) {
+    var mapEl = $('map');
+    if (!mapEl) return;
+    if (!on) {
+      var old = M.editPe || [];
+      for (var j = 0; j < old.length; j++) {
+        try { old[j].el.style.pointerEvents = old[j].orig; } catch (e) {}
+      }
+      M.editPe = null;
+      return;
+    }
+    if (!M.editPe) M.editPe = [];
+    for (var i = 0; i < M.overlays.length; i++) {
+      var el = null;
+      try { el = M.overlays[i].getContent(); } catch (e) { el = null; }
+      var node = el;
+      while (node && node !== mapEl && node.style) {
+        var dup = false;
+        for (var k = 0; k < M.editPe.length; k++) { if (M.editPe[k].el === node) { dup = true; break; } }
+        if (!dup) {
+          M.editPe.push({ el: node, orig: node.style.pointerEvents || '' });
+          node.style.pointerEvents = 'none';
+        }
+        node = node.parentElement;
+      }
     }
   }
 
