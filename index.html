@@ -1816,11 +1816,15 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       return;
     }
     if (!M.editPe) M.editPe = [];
+    var mr = mapEl.getBoundingClientRect();
+    var mapArea = Math.max(1, mr.width * mr.height);
     for (var i = 0; i < M.overlays.length; i++) {
       var el = null;
       try { el = M.overlays[i].getContent(); } catch (e) { el = null; }
       var node = el;
       while (node && node !== mapEl && node.style) {
+        var rr = node.getBoundingClientRect();
+        if (rr.width * rr.height >= mapArea * 0.9) break;   /* 지도 자체 화면(타일·이벤트층)은 건드리지 않는다 */
         var dup = false;
         for (var k = 0; k < M.editPe.length; k++) { if (M.editPe[k].el === node) { dup = true; break; } }
         if (!dup) {
