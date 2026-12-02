@@ -771,9 +771,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
            lat !== '' && lng !== '' && isFinite(Number(lat)) && isFinite(Number(lng));
   }
 
-  /** 앱 안 지도 탭(번호 핀)에 찍히는 항목인지 — 좌표가 있는 정기방문만 */
+  /** 앱 안 지도 탭(번호 핀)에 찍히는 항목인지 — 좌표가 있는 정기방문·잔금 */
   function canMapInApp(it) {
-    return !!it && it.type === 'regular' && hasLL(it.lat, it.lng);
+    return !!it && (it.type === 'regular' || it.type === 'balance') && hasLL(it.lat, it.lng);
   }
 
   /** 지도 링크 — 시트 좌표(M·N열)가 있으면 그 좌표에 핀을 꽂은 화면(look)으로 바로 열고,
@@ -791,6 +791,282 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     }
     webUrl = 'https://map.kakao.com/link/search/' + encodeURIComponent(String(name || ''));
     return kakaoIntent('search?q=' + encodeURIComponent(String(name || '')), webUrl);
+  }
+
+  /* ── 잔금장소 좌표 해석 ────────────────────────────────
+     잔금_관리 시트에는 좌표 열이 없다(Code.gs 도 lat·lng 를 null 로 준다).
+     그래서 화면에서 잔금장소(it.place, 비면 중개사)로 좌표를 해석한다.
+       ① 정기방문 명단(S.reg)에서 상호가 맞는 곳의 M·N열 좌표를 그대로 쓴다 (예: 월성월드명품)
+       ② 명단에 없는 곳은 카카오 장소 검색(keywordSearch)으로 찾는다 (예: 진천천마)
+     검색 결과는 이 화면의 메모리에만 캐시한다(시트·저장소에는 쓰지 않는다). */
+  var BALGEO = {
+    cache: {},     /* 'p:<상호키>' → {lat, lng, src:'search', name, addr, q} */
+    tried: {},     /* 'p:<상호키>' → true (끝까지 찾아봤지만 못 찾음) */
+    queued: {},    /* 'b<행>' → true (검색 대기·진행 중) */
+    waiters: {},   /* 'b<행>' → [콜백…] 그 항목 좌표를 기다리는 곳 */
+    queue: [],
+    busy: false,
+    sdk: ''        /* '' 시도 전 | 'ok' | 'nokey' | 'sdk' */
+  };
+
+  /** 상호 비교용 키 — 공백·괄호·법인 표기·'공인중개사' 같은 꼬리를 떼고 남은 글자 */
+  function nameKey(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/\(\s*주\s*\)|（\s*주\s*）/g, '')
+      .replace(/주식회사/g, '')
+      .replace(/\s+/g, '')
+      .replace(/[()[\]{}·.,]/g, '')
+      .replace(/(공인중개사사무소|공인중개사|부동산중개사무소|부동산중개|중개사무소|공인중개|중개법인|부동산)$/g, '')
+      .toLowerCase();
+  }
+
+  /** 정기방문 명단에서 같은 상호(공백·접미사 무시)를 찾는다 — 좌표가 있는 곳만 */
+  function regMatchFor(name) {
+    var k = nameKey(name);
+    if (k.length < 2) return null;
+    var best = null, bestScore = 0;
+    for (var i = 0; i < S.reg.length; i++) {
+      var r = S.reg[i];
+      if (!hasLL(r.lat, r.lng)) continue;
+      var rk = nameKey(r.name);
+      if (!rk) continue;
+      var sc = 0;
+      if (rk === k) sc = 1000;
+      else if (rk.indexOf(k) === 0 || k.indexOf(rk) === 0) sc = 500 + Math.min(rk.length, k.length);
+      else if (Math.min(rk.length, k.length) >= 4 && (rk.indexOf(k) >= 0 || k.indexOf(rk) >= 0)) {
+        sc = 100 + Math.min(rk.length, k.length);
+      }
+      if (sc > bestScore) { bestScore = sc; best = r; }
+    }
+    return best;
+  }
+
+  /** 정기방문 명단 주소에서 법정동 이름 모으기 — '진천천마'처럼 동+상호로 적힌 잔금장소를 띄어 보는 데 쓴다 */
+  var REG_DONGS = null;
+  function regDongs() {
+    if (REG_DONGS) return REG_DONGS;
+    var seen = {};
+    REG_DONGS = [];
+    S.reg.forEach(function (r) {
+      var m = String(r.addr || '').match(/[가-힣]{2,5}(?:동|가|읍|면)/g) || [];
+      for (var i = 0; i < m.length; i++) {
+        if (seen[m[i]]) continue;
+        seen[m[i]] = 1;
+        REG_DONGS.push(m[i]);
+      }
+    });
+    return REG_DONGS;
+  }
+
+  /** 잔금 항목의 좌표 — 명단 매칭(①) → 검색 캐시(②) 순. 없으면 null */
+  function balCoordOf(it) {
+    if (!it || it.type !== 'balance') return null;
+    var reg = regMatchFor(it.place) || regMatchFor(it.broker);
+    if (reg) return { lat: Number(reg.lat), lng: Number(reg.lng), src: 'regular', regName: reg.name };
+    var nm = String(it.place || it.broker || '').trim();
+    var c = BALGEO.cache['p:' + nameKey(nm)];
+    if (c && hasLL(c.lat, c.lng)) return c;
+    return null;
+  }
+
+  /** 해석한 좌표를 항목에 채운다 — 나머지 코드는 it.lat·it.lng 만 보면 된다 */
+  function applyBalCoord(it) {
+    if (!it) return false;
+    if (it.type !== 'balance') return hasLL(it.lat, it.lng);
+    var c = balCoordOf(it);
+    if (c) {
+      it.lat = Number(c.lat); it.lng = Number(c.lng);
+      it.geoSrc = c.src;
+      it.regName = c.regName || '';
+      return true;
+    }
+    it.lat = null; it.lng = null; it.geoSrc = ''; it.regName = '';
+    return false;
+  }
+
+  function applyAllBalCoords() {
+    var n = 0;
+    S.bal.forEach(function (it) { if (applyBalCoord(it)) n++; });
+    return n;
+  }
+
+  /** 잔금장소 검색어 후보 — 좁은 상호부터 넓혀 가며 찾는다 */
+  function balQueries(it) {
+    var nm = String(it.place || it.broker || '').trim();
+    var out = [];
+    function add(q) {
+      q = String(q || '').replace(/\s+/g, ' ').trim();
+      if (q && out.indexOf(q) < 0) out.push(q);
+    }
+    if (!nm) return out;
+    add(nm);
+    if (nm.indexOf('대구') !== 0) add('대구 ' + nm);
+    if (nm.indexOf('달서구') < 0) add('대구 달서구 ' + nm);
+    /* '행정동+축약 상호' — 진천천마 → 진천동 천마 처럼 띄어 본다 */
+    var base = nameKey(nm);
+    var dongs = regDongs();
+    for (var i = 0; i < dongs.length; i++) {
+      var stem = dongs[i].replace(/(동|가|읍|면)$/, '');
+      if (stem.length < 2 || base.indexOf(stem) !== 0 || base.length <= stem.length) continue;
+      var rest = base.substr(stem.length);
+      add('대구 ' + dongs[i] + ' ' + rest);
+      add(dongs[i] + ' ' + rest + '공인중개사');
+      add('대구 ' + dongs[i] + ' ' + rest + ' 부동산');
+    }
+    add(nm + ' 공인중개사');
+    add(nm + ' 부동산');
+    if (/은행|농협|새마을금고|신협|우체국/.test(nm)) add(nm + ' 지점');
+    return out;
+  }
+
+  /** 검색 결과에서 쓸 좌표 하나 — 대구 안 결과만 쓰고, 상호가 검색어와 가장 잘 맞는 것을 고른다 */
+  function pickBalPlace(data, status, want) {
+    if (status !== 'OK' || !data || !data.length) return null;
+    var local = [];
+    for (var i = 0; i < data.length; i++) {
+      var d = data[i];
+      if (!d || !d.y || !d.x) continue;
+      var addr = String(d.address_name || '') + ' ' + String(d.road_address_name || '');
+      if (addr.indexOf('대구') >= 0) local.push(d);
+    }
+    if (!local.length) return null;    /* 대구 밖 결과는 쓰지 않는다 — 엉뚱한 동네에 핀이 찍힌다 */
+    var best = local[0], bestScore = -1;
+    for (var j = 0; j < local.length; j++) {
+      var nm = nameKey(local[j].place_name);
+      var sc = 0;
+      if (nm === want) sc = 200;
+      else if (nm.indexOf(want) === 0 || want.indexOf(nm) === 0) sc = 120;
+      else if (nm.indexOf(want) >= 0 || want.indexOf(nm) >= 0) sc = 80;
+      else if (want.length >= 2 && nm.indexOf(want.substr(0, 2)) >= 0) sc = 30;
+      if (j === 0) sc += 5;            /* 카카오 정렬 1위에 약간의 가중 */
+      if (sc > bestScore) { bestScore = sc; best = local[j]; }
+    }
+    if (bestScore < 30 && local.length > 1) return null;   /* 상호가 하나도 안 맞으면 다음 검색어로 */
+    return best;
+  }
+
+  /** 카카오 장소 검색(services)을 쓸 수 있게 SDK 를 준비한다 */
+  function withKakaoSearch(cb) {
+    if (BALGEO.sdk === 'ok' && window.kakao && window.kakao.maps && window.kakao.maps.services) { cb(''); return; }
+    if (BALGEO.sdk && BALGEO.sdk !== 'ok') { cb(BALGEO.sdk); return; }
+    loadKakao(function (err) {
+      if (err) { cb(err); return; }
+      if (!window.kakao || !window.kakao.maps || !window.kakao.maps.services) { cb('sdk'); return; }
+      BALGEO.sdk = 'ok';
+      cb('');
+    });
+  }
+
+  /** 좌표를 기다리는 곳(목록 [지도] 버튼·지도 진입)에 지금 상태를 알린다 */
+  function flushAllBalWaiters() {
+    Object.keys(BALGEO.waiters).forEach(function (k) {
+      var list = BALGEO.waiters[k];
+      if (!list || !list.length) return;
+      var it = S.byKey[k];
+      var nowOk = !!(it && hasLL(it.lat, it.lng));
+      BALGEO.waiters[k] = [];
+      list.forEach(function (fn) { try { fn(nowOk, it); } catch (e) {} });
+    });
+  }
+
+  function findQueuedBal(pk) {
+    for (var i = 0; i < BALGEO.queue.length; i++) if (BALGEO.queue[i].pk === pk) return true;
+    return false;
+  }
+
+  /** 그 잔금 항목의 좌표를 확보한다 — 이미 있으면 바로, 없으면 장소 검색을 줄 세운다 */
+  function queueBalSearch(it, cb) {
+    if (!it || it.type !== 'balance') { if (cb) cb(false, it); return; }
+    var k = keyOf(it);
+    if (cb) (BALGEO.waiters[k] = BALGEO.waiters[k] || []).push(cb);
+    applyBalCoord(it);
+    if (hasLL(it.lat, it.lng)) { flushAllBalWaiters(); return; }
+    var nm = String(it.place || it.broker || '').trim();
+    var pk = 'p:' + nameKey(nm);
+    if (!nm || pk === 'p:' || BALGEO.tried[pk]) { flushAllBalWaiters(); return; }
+    if (BALGEO.queued[k] || findQueuedBal(pk)) return;
+    BALGEO.queued[k] = true;
+    BALGEO.queue.push({ key: k, pk: pk, item: it, want: nameKey(nm), queries: balQueries(it), i: 0 });
+    pumpBalQueue();
+  }
+
+  function pumpBalQueue() {
+    if (BALGEO.busy) return;
+    var job = BALGEO.queue.shift();
+    if (!job) return;
+    BALGEO.busy = true;
+    withKakaoSearch(function (err) {
+      if (err) {
+        BALGEO.busy = false;
+        BALGEO.queued[job.key] = false;
+        BALGEO.sdk = err;               /* nokey·sdk — 다음부터는 곧바로 실패로 처리 */
+        flushAllBalWaiters();
+        return;
+      }
+      var places = new window.kakao.maps.services.Places();
+      (function step() {
+        if (job.i >= job.queries.length) { finishBalJob(job, null); return; }
+        var q = job.queries[job.i++];
+        places.keywordSearch(q, function (data, status) {
+          var pick = pickBalPlace(data, status, job.want);
+          if (pick) { pick.q = q; finishBalJob(job, pick); return; }
+          setTimeout(step, 80);
+        }, { size: 5 });
+      })();
+    });
+  }
+
+  function finishBalJob(job, pick) {
+    BALGEO.busy = false;
+    BALGEO.queued[job.key] = false;
+    if (pick) {
+      BALGEO.cache[job.pk] = { lat: Number(pick.y), lng: Number(pick.x), src: 'search',
+                               name: pick.place_name || '', addr: pick.address_name || '', q: pick.q || '' };
+    } else {
+      BALGEO.tried[job.pk] = true;
+    }
+    applyAllBalCoords();
+    flushAllBalWaiters();
+    /* 좌표를 새로 찾았으면 잔금 지도에 핀을 바로 다시 찍는다 */
+    if (S.tab === '잔금' && S.view === 'map' && M.ready) { renderMap(); updateMapHint(); }
+    if (BALGEO.queue.length) setTimeout(pumpBalQueue, 120);
+  }
+
+  /** 지도 탭에서 잔금 핀을 찍기 위해 좌표가 없는 잔금장소를 차례로 찾는다 */
+  function primeBalCoords() {
+    if (S.tab !== '잔금') return;
+    applyAllBalCoords();
+    for (var i = 0; i < S.bal.length; i++) {
+      var it = S.bal[i];
+      if (hasLL(it.lat, it.lng)) continue;
+      queueBalSearch(it, null);
+    }
+  }
+
+  /** 아직 찾는 중인 잔금장소가 있는지 */
+  function balPendingSearch() {
+    for (var i = 0; i < S.bal.length; i++) {
+      var it = S.bal[i];
+      if (hasLL(it.lat, it.lng)) continue;
+      var pk = 'p:' + nameKey(it.place || it.broker);
+      if (pk === 'p:' || BALGEO.tried[pk]) continue;   /* 찾을 이름이 없거나 이미 찾아봤으면 기다리지 않는다 */
+      return true;
+    }
+    return false;
+  }
+
+  /** 잔금 카드의 [지도] — 좌표가 있으면 앱 안 지도로, 없으면 장소를 찾은 뒤 넘어간다 */
+  function openBalanceMap(it, fallbackHref) {
+    if (!it) return;
+    if (canMapInApp(it)) { openInAppMap(it); return; }
+    var pk = 'p:' + nameKey(it.place || it.broker);
+    if (BALGEO.tried[pk]) { if (fallbackHref) location.href = fallbackHref; return; }
+    toast('잔금장소 위치를 찾는 중…');
+    queueBalSearch(it, function (ok2) {
+      if (ok2 && canMapInApp(it)) { openInAppMap(it); return; }
+      toast('잔금장소를 찾지 못했습니다 · 카카오맵에서 검색합니다');
+      if (fallbackHref) location.href = fallbackHref;
+    });
   }
 
   function toast(msg) {
@@ -1118,14 +1394,16 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
         '<span>완료 <b>' + sdone + '</b> · 미완료 <b>' + (rows.length - sdone) + '</b></span>';
     }
 
-    /* 지도 힌트 */
+    updateMapHint();
+  }
+
+  /** 지도 힌트 — 지금 범위에서 핀이 찍힌 항목 수 (잔금은 '건', 정기방문은 '곳') */
+  function updateMapHint() {
     var hint = $('vhint');
-    if (S.view === 'map') {
-      var pinned = mappableItems().length;
-      hint.textContent = (S.tab === '잔금') ? '잔금은 목록에서만 봅니다' : (pinned + '곳 번호 핀');
-    } else {
-      hint.textContent = '';
-    }
+    if (!hint) return;
+    if (S.view !== 'map') { hint.textContent = ''; return; }
+    var pinned = mappableItems().length;
+    hint.textContent = pinned + ((S.tab === '잔금') ? '건 번호 핀' : '곳 번호 핀');
   }
 
   /* ── 탭 ───────────────────────────────────────────── */
@@ -1156,13 +1434,18 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     return scopeItems().filter(matchesQuery);
   }
 
-  /* 지도에 찍을 수 있는 항목 (좌표가 있는 정기방문만) */
+  /* 지도에 찍을 항목 — 좌표가 있는 정기방문. 잔금 탭에서는 잔금장소 좌표가 해석된 잔금(검색어 적용) */
   function mappableItems() {
-    return scopeItems().filter(function (it) { return it.type === 'regular' && it.lat && it.lng; });
+    if (S.tab === '잔금') {
+      return S.bal.filter(matchesQuery).filter(function (it) { return hasLL(it.lat, it.lng); });
+    }
+    return scopeItems().filter(function (it) { return it.type === 'regular' && hasLL(it.lat, it.lng); });
   }
 
-  /** 전체 탭은 정기방문 통번호(1~136), 주차 탭은 그 주차 안 동선 순번 (시트 행 순서 = 방문 순서) */
+  /** 전체 탭은 정기방문 통번호(1~137), 주차 탭은 그 주차 안 동선 순번 (시트 행 순서 = 방문 순서)
+      잔금 탭은 잔금_관리 시트의 번호(A열), 없으면 목록 순서 */
   function seqOf(it) {
+    if (it.type === 'balance') return String(it.no || S.balSeqByKey[keyOf(it)] || '');
     if (S.tab === '전체') return S.allSeqByKey[keyOf(it)] || '';
     return S.seqByKey[keyOf(it)] || '';
   }
@@ -1182,6 +1465,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       weeks[w].sort(function (a, b) { return Number(a.no || 0) - Number(b.no || 0); });
       weeks[w].forEach(function (it, i) { S.seqByKey[keyOf(it)] = String(i + 1); });
     });
+    /* 잔금 탭 번호 — 목록 순서(잔금일 빠른 미완료 먼저). 시트 번호가 없을 때만 쓰인다 */
+    S.balSeqByKey = {};
+    S.bal.forEach(function (it, i) { S.balSeqByKey[keyOf(it)] = String(i + 1); });
   }
 
   /* ── 카드 ─────────────────────────────────────────── */
@@ -1206,6 +1492,20 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (it.lawyer) bl += '<b>법무사</b><i>' + esc(it.lawyer) + '</i>';
     bl += '<b>금액</b><i class="amt">' + esc(amtTxt) + '</i>';
 
+    /* 하단 버튼 — 정기방문 카드처럼 [전화]·[지도]. 잔금_관리에는 연락처가 없으므로
+       같은 상호가 정기방문 명단에 있으면 그 전화번호를 쓴다.
+       [지도]는 좌표가 있을 때 앱 안 지도로, 아직 없으면 잔금장소를 찾은 뒤 넘어간다. */
+    var regHit = regMatchFor(it.place) || regMatchFor(it.broker);
+    var dial = regHit ? telInfo(regHit.tel).dial : '';
+    var telBtn = dial
+      ? '<a class="btn tel" href="tel:' + dial + '" aria-label="' + esc(it.client || '') + ' 전화 걸기">' + ICON_PHONE + '전화</a>'
+      : '';
+    var pinName = String(it.place || it.broker || it.client || '').trim();
+    var mapURL = mapHref('', pinName, hasLL(it.lat, it.lng) ? it.lat : null, hasLL(it.lat, it.lng) ? it.lng : null);
+    var mapBtn = '<a class="btn map" href="' + mapURL + '"' +
+      (IS_ANDROID ? '' : ' target="_blank"') +
+      ' data-act="balance-map" rel="noopener" aria-label="' + esc(pinName) + ' 지도에서 보기">' + ICON_PIN + '지도</a>';
+
     return '<article class="card bal' + (on ? ' done' : '') + '" data-key="' + key +
         '" data-type="balance" data-row="' + it.row + '">' +
       '<div class="card-top">' +
@@ -1227,6 +1527,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
           (it.cond ? '<p class="cond">' + esc(it.cond) + '</p>' : '') +
         '</div>' +
       '</div>' +
+      '<div class="acts">' + telBtn + mapBtn + '</div>' +
       '<input class="memo" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="결과·메모 (자동 저장)"' +
         ' aria-label="' + esc((it.client || '') + ' 잔금 메모') + '" value="' + esc(memoVal) + '">' +
     '</article>';
@@ -1305,7 +1606,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     $('searchrow').hidden = (S.view === 'map');
     if (S.view === 'map') $('sresult').hidden = true;
     /* 지도 탭을 벗어나면 위치 추적을 멈춰 배터리를 줄인다 */
-    if (S.view !== 'map' || S.tab === '잔금') stopMyLoc();
+    if (S.view !== 'map') stopMyLoc();
 
     if (S.view === 'list') {
       var rows = visibleItems();
@@ -1368,7 +1669,12 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   function mapNote(msg) {
     var n = $('mapnote');
-    if (!msg) { n.innerHTML = '<b>핀 번호가 방문 순서</b>입니다. 핀을 누르면 아래 카드에서 전화·완료 체크·티맵·카카오 길찾기를 할 수 있습니다. 핀 위치가 틀렸으면 카드의 <b>위치수정</b>으로 바로잡습니다. 오른쪽 아래 <b>내 위치</b> 버튼을 누르면 현재 위치로 이동합니다.'; return; }
+    if (!msg) {
+      n.innerHTML = (S.tab === '잔금')
+        ? '번호 핀이 <b>잔금장소</b>입니다. 핀을 누르면 아래 카드에서 전화·잔금완료 체크·티맵·카카오 길찾기를 할 수 있습니다.'
+        : '<b>핀 번호가 방문 순서</b>입니다. 핀을 누르면 아래 카드에서 전화·완료 체크·티맵·카카오 길찾기를 할 수 있습니다. 핀 위치가 틀렸으면 카드의 <b>위치수정</b>으로 바로잡습니다. 오른쪽 아래 <b>내 위치</b> 버튼을 누르면 현재 위치로 이동합니다.';
+      return;
+    }
     if (msg === 'nokey') {
       n.innerHTML = '지도 키가 아직 없습니다. <b>index.html</b> 맨 위 <b>KAKAO_JS_KEY</b> 한 곳에 카카오 JavaScript 키를 넣고 다시 배포하면 지도가 뜹니다. (지금도 목록·체크·메모는 정상 동작합니다)';
     } else if (msg === 'sdk') {
@@ -1376,6 +1682,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       n.innerHTML = '카카오맵을 불러오지 못했습니다. 카카오 <b>[플랫폼 키 → JavaScript SDK 도메인]</b>에 아래 주소를 추가하고 저장해 주세요:<br><code style="display:inline-block;margin:5px 6px 0 0;padding:4px 7px;background:#fff;border:1px solid #CDE0D9;border-radius:6px;font-size:10px;word-break:break-all">' + esc(org) + '</code><button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + esc(org) + '\');this.textContent=\'복사됨!\'" style="padding:4px 9px;border:0;border-radius:6px;background:#004E41;color:#fff;font-size:10px;font-weight:700;cursor:pointer">주소 복사</button>';
     } else if (msg === 'none') {
       n.innerHTML = '이 범위에는 지도에 표시할 좌표가 없습니다. <b>위치</b>가 비어 있는 곳은 시트 M·N열(위도·경도)을 채우면 핀이 생깁니다.';
+    } else if (msg === 'bal-loading') {
+      n.innerHTML = '잔금장소의 위치를 찾는 중입니다. 잔금_관리에는 좌표 열이 없어서 중개사 명단과 카카오 장소 검색으로 찾고 있습니다. 잠시 뒤 핀이 나타납니다.';
     } else {
       n.innerHTML = esc(msg);
     }
@@ -1566,12 +1874,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     $('mapcard').hidden = !M.selKey;
     if (!M.selKey) document.body.classList.remove('mc-open');
     fitMapBox();          /* 카드가 열려 있으면 지도를 카드 위까지로 줄인다 */
+    /* 잔금 탭은 잔금장소(it.place)로 좌표를 해석해서 찍는다 — 명단 매칭 → 카카오 장소 검색 */
+    if (S.tab === '잔금') primeBalCoords();
     var items = mappableItems();
-    if (S.tab === '잔금') {
-      mapNote('잔금 일정은 지도 좌표가 없습니다. 잔금 탭의 목록에서 보세요.');
-      clearOverlays();
-      return;
-    }
     if (!M.ready) {
       if (M.failed) { mapNote(M.failed); return; }
       if (!M.loading) initMap();
@@ -1604,11 +1909,12 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       var pos = new kakao.maps.LatLng(lat, lng);
       bounds.extend(pos);
       var seq = seqOf(it);
+      var pinName = (it.type === 'balance') ? (it.client || it.place || '잔금') : it.name;
       var el = document.createElement('div');
       el.className = 'pin' + (it.checked ? ' done' : '') + (keyOf(it) === M.selKey ? ' sel' : '');
       el.innerHTML = '<span>' + esc(seq || '·') + '</span>';
       el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', seq + '번 ' + it.name);
+      el.setAttribute('aria-label', seq + '번 ' + pinName);
       el.attachEvent ? el.attachEvent('onclick', mkClick(it)) : el.addEventListener('click', mkClick(it));
       var ov = new kakao.maps.CustomOverlay({
         position: pos,
@@ -1623,7 +1929,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       if (keyOf(it) === M.selKey) selOverlay = ov;
     }
 
-    if (!items.length) { mapNote('none'); return; }
+    if (!items.length) {
+      mapNote((S.tab === '잔금' && balPendingSearch()) ? 'bal-loading' : 'none');
+      return;
+    }
     if (M.editOn) pinsPassThrough(true);   /* 다시 그린 핀도 손가락 입력을 지도로 넘긴다 */
     if (M.selKey && selOverlay) {
       var sel = S.byKey[M.selKey];
@@ -1708,26 +2017,47 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   function showMapCard(it) {
     var card = $('mapcard');
+    var isBal = (it.type === 'balance');
     card.hidden = false;
     document.body.classList.add('mc-open');
     $('mc-no').textContent = seqOf(it) || it.no || '';
-    $('mc-name').textContent = it.name || '';
-    $('mc-name').setAttribute('aria-label', (it.name || '') + ' 잔금 이력 보기');
+    /* 잔금은 중개사가 아니라 고객·잔금일이 제목이다 (예: 이원경 · 12.18(목)) */
+    var title = isBal
+      ? ((it.client || '(고객명 미입력)') +
+         (it.date ? ' · ' + shortDay(it.date) + (weekdayKo(it.date) ? '(' + weekdayKo(it.date) + ')' : '') : ''))
+      : (it.name || '');
+    $('mc-name').textContent = title;
+    $('mc-name').setAttribute('aria-label', ((isBal ? (it.broker || it.client) : it.name) || '') + ' 잔금 이력 보기');
     var sub = [];
-    if (it.course) sub.push(it.course);
-    if (it.addr && it.addr.indexOf('미확인') < 0) sub.push(it.addr);
-    else if (it.addr) sub.push('소재지 미확인');
+    if (isBal) {
+      /* 잔금장소 · 중개사 · 금액 (장소와 중개사가 같으면 한 번만) */
+      var last = '';
+      [it.place, it.broker].forEach(function (v) {
+        v = String(v || '').trim();
+        if (v && v !== last) { sub.push(v); last = v; }
+      });
+      if (it.amount !== null && it.amount !== undefined && it.amount !== '') sub.push(manText(it.amount));
+      if (!sub.length && it.branch) sub.push(it.branch);
+    } else {
+      if (it.course) sub.push(it.course);
+      if (it.addr && it.addr.indexOf('미확인') < 0) sub.push(it.addr);
+      else if (it.addr) sub.push('소재지 미확인');
+    }
     $('mc-sub').textContent = sub.join(' · ');
     /* 방문일 알약도 같이 — 지도에서 완료 체크한 뒤에도 이 자리에서 날짜를 고칠 수 있게 */
     paintDateSlot($('mapcard').querySelector('.vdslot'), it);
 
-    var info = telInfo(it.tel);
+    /* 전화 — 잔금_관리에는 연락처가 없으니 같은 상호가 정기방문 명단에 있으면 그 번호를 쓴다 */
+    var telSrc = isBal ? (regMatchFor(it.place) || regMatchFor(it.broker)) : it;
+    var info = telInfo(telSrc ? telSrc.tel : '');
     var telA = $('mc-tel');
     if (info.dial) {
       telA.href = 'tel:' + info.dial;
       telA.className = 'btn tel';
       telA.innerHTML = ICON_PHONE + '전화';
       telA.style.display = '';
+    } else if (isBal) {
+      telA.style.display = 'none';        /* 잔금 카드는 번호가 없으면 칸을 안 만들고 버튼을 넓힌다 */
     } else {
       telA.href = '#';
       telA.className = 'btn tel off';
@@ -1736,23 +2066,24 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     }
 
     var doneBtn = $('mc-done');
-    doneBtn.textContent = it.checked ? '완료 ✓' : '완료';
+    doneBtn.textContent = isBal ? (it.checked ? '잔금완료 ✓' : '잔금완료') : (it.checked ? '완료 ✓' : '완료');
     doneBtn.className = 'btn done' + (it.checked ? ' on' : '');
     doneBtn.disabled = false;
 
     /* 길찾기 — 티맵과 카카오맵을 나란히 둔다.
        좌표가 있으면 각 앱의 자동차 길찾기로 바로 열고, 좌표가 없으면 카카오 검색으로 대체한다. */
     var hasCoord = hasLL(it.lat, it.lng);
+    var goalName = isBal ? String(it.place || it.broker || it.client || '').trim() : String(it.name || '');
     var webRoute = hasCoord
-      ? 'https://map.kakao.com/link/to/' + encodeURIComponent(it.name) + ',' + it.lat + ',' + it.lng
-      : 'https://map.kakao.com/link/search/' + encodeURIComponent(addrQuery(it.addr) || String(it.name || ''));
+      ? 'https://map.kakao.com/link/to/' + encodeURIComponent(goalName) + ',' + it.lat + ',' + it.lng
+      : 'https://map.kakao.com/link/search/' + encodeURIComponent(addrQuery(it.addr) || String(goalName || ''));
     var kakaoA = $('mc-route');
     var tmapA = $('mc-tmap');
     kakaoA.innerHTML = ICON_KAKAO + '카카오';
     tmapA.innerHTML = ICON_TMAP + '티맵';
     kakaoA.href = hasCoord ? kakaoIntent('route?ep=' + it.lat + ',' + it.lng + '&by=car', webRoute)
-                           : mapHref(it.addr, it.name);
-    tmapA.href = tmapHref(it.name, it.lat, it.lng, webRoute);
+                           : mapHref(it.addr, goalName);
+    tmapA.href = tmapHref(goalName, it.lat, it.lng, webRoute);
     /* intent:// · tmap:// 링크에 target=_blank 가 있으면 빈 새 탭이 열리므로 앱 스킴일 때는 뺀다 */
     var kakaoBlank = !IS_ANDROID;              /* iOS·데스크톱은 카카오 웹 주소 */
     var tmapBlank = !(IS_ANDROID || IS_IOS);   /* iOS 는 tmap:// 스킴 */
@@ -1768,6 +2099,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       if (M.selKey && !$('mapcard').hidden) syncMapBox(M.editOn ? null : selPos);
     }, 90);   /* 폰트·줄바꿈으로 카드 높이가 확정된 뒤 한 번 더 맞춤 */
     syncCoordEditUI();   /* 위치수정 중이면 카드 아래 줄·배너를 수정 상태로 유지 */
+    /* 잔금에는 시트 좌표 열이 없으니 위치수정 줄은 통째로 숨긴다(정기방문에서만 보인다) */
+    var posActs = $('mc-posacts');
+    if (posActs) posActs.style.display = isBal ? 'none' : '';
+    if (isBal && M.editOn) cancelCoordEdit();
   }
 
   /* ── 위치수정 (지도에서 핀 위치 바로잡기) ───────────────
@@ -2537,6 +2872,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     S.byKey = {};
     S.reg.concat(S.bal).forEach(function (it) { S.byKey[keyOf(it)] = it; });
     buildSeq();
+    applyAllBalCoords();   /* 명단 매칭(①)·이전 검색 결과(②)로 잔금장소 좌표를 채운다 */
     S.summary = res.summary || null;
     S.fetchedAt = res.fetchedAt || '';
     S.loading = false;
@@ -2572,7 +2908,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       render();
       setStatus('ready');
       /* 지도 탭으로 들어왔고 좌표가 있으면 바로 지도 준비 */
-      if (S.view === 'map' && S.tab !== '잔금') initMap();
+      if (S.view === 'map') initMap();
       finish(true);
     }, function (err) {
       if (err && err.auth) { finish(false); return; }
@@ -2661,6 +2997,16 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     }
     /* 방문일 알약 → 날짜 입력칸 / 저장 / 취소 (완료 체크와 겹치지 않게 먼저 처리) */
     if (onDateAreaClick(ev)) return;
+    /* 잔금 카드의 [지도] — 좌표가 있으면 앱 안 지도로, 없으면 잔금장소를 찾은 뒤 넘어간다 */
+    var bmap = ev.target.closest('[data-act="balance-map"]');
+    if (bmap) {
+      ev.preventDefault();
+      var bcard = bmap.closest('.card');
+      var bit = bcard ? S.byKey[bcard.dataset.key] : null;
+      if (bit) { openBalanceMap(bit, bmap.href); return; }
+      if (bmap.href) location.href = bmap.href;   /* 항목을 못 찾으면 카카오맵 검색으로 */
+      return;
+    }
     /* 카드의 [지도] — 앱 안 지도 탭으로 전환해 그 중개사 핀으로 확대·이동 */
     var mapBtn = ev.target.closest('[data-act="inappmap"]');
     if (mapBtn) {
@@ -2767,7 +3113,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (!nmBtn) return;
     ev.preventDefault();
     var hit = M.selKey ? S.byKey[M.selKey] : null;
-    openHistory((hit && hit.name) || nmBtn.textContent);
+    openHistory((hit && (hit.name || hit.broker)) || nmBtn.textContent);
   });
   $('hist-x').addEventListener('click', closeHistory);
   $('hist-bg').addEventListener('click', closeHistory);
@@ -2805,7 +3151,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   /* 앱을 벗어나면 추적 중지, 돌아오면 재개 */
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { stopMyLoc(); return; }
-    if (S.view === 'map' && S.tab !== '잔금' && M.ready) startMyLoc();
+    if (S.view === 'map' && M.ready) startMyLoc();
     /* 다른 앱을 쓰다 돌아오면 그 사이 바뀐 체크를 조용히 다시 받아 둔다 */
     refreshQuiet();
   });
