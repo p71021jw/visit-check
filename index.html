@@ -276,22 +276,32 @@ body.mc-open #map{height:calc(100vh - 503px);height:calc(100dvh - 503px);min-hei
 /* 위치수정 안내 배너(지도 위) · 미리보기 핀 */
 .posbanner{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;align-items:center;gap:8px;
   padding:7px 8px 7px 11px;border-radius:11px;background:rgba(255,255,255,.97);
-  border:1px solid #F0C7BF;box-shadow:0 4px 14px rgba(2,48,40,.22)}
+  border:1px solid #F0C7BF;box-shadow:0 4px 14px rgba(2,48,40,.22);pointer-events:none}
 .posbanner[hidden]{display:none}
-.posbanner .pb-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+/* 배너는 손가락을 받지 않는다 — 지도 위쪽을 눌러도 그 자리에 핀이 찍히도록. 취소 버튼만 받는다 */
+.posbanner .pb-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;pointer-events:none}
 .posbanner b{font-size:11.5px;font-weight:800;line-height:1.3;color:#A62B1A;letter-spacing:-.01em}
 .posbanner span{font-size:10px;line-height:1.3;color:#6D8279;font-feature-settings:"tnum"}
 .posbanner span[hidden]{display:none}
 .posbanner .pb-x{flex:0 0 auto;border:0;border-radius:8px;background:#F3F8F6;color:#4C635C;font:inherit;
-  font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer}
+  font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer;pointer-events:auto}
 .posbanner .pb-x:active{background:#E7F0ED}
 #map.pin-edit{cursor:crosshair}
 #map.pin-edit .pin{pointer-events:none}
-.newpin{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
-.newpin b{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #C0392B;
-  box-shadow:0 2px 8px rgba(0,0,0,.38)}
-.newpin span{background:#C0392B;color:#fff;font-size:9.5px;font-weight:800;line-height:1;
-  padding:3px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+/* 위치수정 미리보기 핀 — 상자 크기를 0 으로 두어 상자의 (0,0) 이 곧 찍은 좌표가 되고,
+   핀 끝(아래 꼭짓점)이 그 점에 정확히 닿는다. (예전에는 링+라벨을 세로로 쌓은 상자의
+   한가운데를 좌표에 맞춰서 점이 손가락보다 9px 위에 찍혔다) */
+.newpin{position:relative;width:0;height:0;pointer-events:none}
+.newpin i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;
+  background:rgba(192,57,43,.18);border:2px solid rgba(192,57,43,.55);animation:npHalo 1.9s ease-out infinite}
+@keyframes npHalo{0%{transform:scale(.4);opacity:.95}72%,100%{transform:scale(1.85);opacity:0}}
+.newpin svg{position:absolute;left:-16px;top:-42px;width:32px;height:42px;display:block;overflow:visible;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.newpin span{position:absolute;left:0;top:-72px;transform:translateX(-50%);background:#C0392B;color:#fff;
+  font-size:10.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,0,0,.35)}
+/* 지도 위쪽을 눌렀을 때는 안내 배너에 가리지 않도록 라벨을 핀 아래로 */
+.newpin.flip span{top:7px}
 /* 하단 카드 버튼 — 전화 · 완료 · 티맵 · 카카오 네 칸이 344px 폭에서도 한 줄에 들어간다 */
 .mc-acts{display:flex;gap:5px;margin-top:9px}
 .mc-acts .btn{height:38px;font-size:11.5px;min-width:0;padding:0 4px;gap:4px;white-space:nowrap}
@@ -612,7 +622,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     editOn: false,
     editPos: null,
     editOverlay: null,
-    editPe: null
+    editPe: null,
+    editView: null
   };
 
   /* ── 작은 도우미 ──────────────────────────────────── */
@@ -1511,17 +1522,35 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
      카드 위 끝에서 MC_GAP 만큼 위에 오도록 높이를 계산해 인라인으로 넣는다.
      (카드 높이가 이름 줄바꿈 등으로 달라져도 실측하므로 항상 맞는다.) */
   var MC_GAP = 6;
+  /* 크기가 바뀌면 카카오 relayout 은 중심을 그대로 두지 않는다(화면이 다른 곳으로 튄다).
+     보던 자리를 먼저 기억했다가 relayout 뒤에 그 중심으로 되돌린다. */
+  function relayoutKeepCenter() {
+    if (!M.ready || !M.map) return;
+    var c = null;
+    try { c = M.map.getCenter(); } catch (e) { c = null; }
+    try { M.map.relayout(); } catch (e) {}
+    if (c) { try { M.map.setCenter(c); } catch (e) {} }
+  }
+  /* 지도 높이를 바꿨으면 반드시 relayout 한다 — 컨테이너 크기와 지도가 아는 크기가 어긋나면
+     탭한 좌표가 다른 곳으로 계산되고 타일도 잘린다(미리보기 핀이 손가락에서 떨어지는 원인). */
+  function setMapHeight(h) {
+    var mp = $('map');
+    if (!mp) return;
+    var next = h ? h + 'px' : '';
+    if (mp.style.height === next) return;
+    mp.style.height = next;
+    if (M.ready && M.map && mapVisible()) relayoutKeepCenter();
+  }
   function fitMapBox() {
     var mp = $('map'), card = $('mapcard');
     if (!mp) return;
-    mp.style.height = '';                       /* 먼저 CSS 기본 높이로 되돌려 놓고 잰다 */
-    if (!card || card.hidden || !mapVisible()) return;
+    if (!card || card.hidden || !mapVisible()) { setMapHeight(0); return; }
     var cardTop = card.getBoundingClientRect().top;
     var mapDocY = mp.getBoundingClientRect().top + (window.pageYOffset || 0);
     if (!cardTop || cardTop < 120) return;      /* 아직 레이아웃 전이면 건너뜀 */
     var h = Math.round(cardTop - mapDocY - MC_GAP);
     if (h < 200) h = 200;                       /* 너무 작아지면 지도 대신 목록을 보게 된다 */
-    mp.style.height = h + 'px';
+    setMapHeight(h);
   }
 
   /* 높이를 바꾼 뒤 지도 컨테이너를 다시 재고(relayout) 선택 핀을 정중앙에 둔다.
@@ -1529,7 +1558,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   function syncMapBox(pos) {
     fitMapBox();
     if (!M.ready || !M.map) return;
-    try { M.map.relayout(); } catch (e) {}
+    relayoutKeepCenter();
     if (pos) { try { M.map.setCenter(pos); } catch (e) {} }
   }
 
@@ -1553,7 +1582,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     var map = M.map;
     /* 목록에서 지도로 막 바뀌면 지도가 숨어 있던 동안 컨테이너 크기를 잃는다.
        크기를 다시 잡지 않으면 타일이 왼쪽 위 1/4만 그려지므로 먼저 relayout 한다. */
-    if (mapVisible()) { try { map.relayout(); } catch (e) {} }
+    if (mapVisible()) relayoutKeepCenter();
     clearOverlays();
     startMyLoc();   /* 지도 탭이 열려 있는 동안 내 위치 실시간 추적 */
     var bounds = new kakao.maps.LatLngBounds();
@@ -1595,11 +1624,13 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     }
 
     if (!items.length) { mapNote('none'); return; }
+    if (M.editOn) pinsPassThrough(true);   /* 다시 그린 핀도 손가락 입력을 지도로 넘긴다 */
     if (M.selKey && selOverlay) {
       var sel = S.byKey[M.selKey];
       if (sel) {
         /* panTo(애니메이션)는 relayout 에 취소되므로 setCenter 로 즉시 중심을 잡는다 */
-        fitMapTo(new kakao.maps.LatLng(Number(sel.lat), Number(sel.lng)), 4);
+        if (M.editOn && M.editView) restoreEditView();   /* 위치수정 중에는 보던 화면(중심·배율)을 그대로 */
+        else fitMapTo(new kakao.maps.LatLng(Number(sel.lat), Number(sel.lng)), 4);
         showMapCard(sel);   /* 목록에서 [지도]로 처음 들어온 경우에도 하단 카드가 바로 뜨게 */
       }
     } else if (items.length === 1) {
@@ -1728,12 +1759,13 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (kakaoBlank) kakaoA.setAttribute('target', '_blank'); else kakaoA.removeAttribute('target');
     if (tmapBlank) tmapA.setAttribute('target', '_blank'); else tmapA.removeAttribute('target');
 
-    /* 카드가 뜬 만큼 지도를 줄이고, 줄어든 크기로 다시 그려 선택 핀을 정중앙에 둔다 */
+    /* 카드가 뜬 만큼 지도를 줄이고, 줄어든 크기로 다시 그려 선택 핀을 정중앙에 둔다.
+       위치수정 중에는 카드가 지도를 끌어당기지 않도록 중심을 그대로 둔다. */
     var selPos = (window.kakao && hasLL(it.lat, it.lng))
       ? new window.kakao.maps.LatLng(Number(it.lat), Number(it.lng)) : null;
-    syncMapBox(selPos);
+    syncMapBox(M.editOn ? null : selPos);
     setTimeout(function () {
-      if (M.selKey && !$('mapcard').hidden) syncMapBox(selPos);
+      if (M.selKey && !$('mapcard').hidden) syncMapBox(M.editOn ? null : selPos);
     }, 90);   /* 폰트·줄바꿈으로 카드 높이가 확정된 뒤 한 번 더 맞춤 */
     syncCoordEditUI();   /* 위치수정 중이면 카드 아래 줄·배너를 수정 상태로 유지 */
   }
@@ -1755,25 +1787,44 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     M.editPos = null;
   }
 
-  /** 지도를 누른 자리에 미리보기 핀(새 위치)을 찍는다 */
+  /** 지도를 누른 자리에 미리보기 핀(새 위치)을 찍는다 — 핀 끝이 누른 좌표에 정확히 닿는다 */
   function setCoordPreview(lat, lng) {
     var kakao = window.kakao;
     var la = Number(lat), ln = Number(lng);
     if (!kakao || !M.map || !isFinite(la) || !isFinite(ln)) return;
     clearCoordPreview();
     M.editPos = { lat: la, lng: ln };
+    var pos = new kakao.maps.LatLng(la, ln);
     var el = document.createElement('div');
     el.className = 'newpin';
-    el.innerHTML = '<b></b><span>새 위치</span>';
+    el.innerHTML = '<i></i>' +
+      '<svg viewBox="0 0 32 42" aria-hidden="true">' +
+        '<path d="M16 42C16 42 29 27.2 29 15.6A13 13 0 1 0 3 15.6C3 27.2 16 42 16 42Z" fill="#C0392B" ' +
+          'stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<circle cx="16" cy="15.6" r="4.6" fill="#fff"/>' +
+      '</svg>' +
+      '<span>새 위치</span>';
+    /* 지도 위쪽을 누르면 라벨이 안내 배너에 가리므로 핀 아래로 내린다 */
+    try {
+      var cp = M.map.getProjection().containerPointFromCoords(pos);
+      if (cp && cp.y < 108) el.className += ' flip';
+    } catch (e) {}
     M.editOverlay = new kakao.maps.CustomOverlay({
-      position: new kakao.maps.LatLng(la, ln),
+      position: pos,
       content: el,
-      xAnchor: 0.5,
-      yAnchor: 0.5,
+      xAnchor: 0,          /* 상자(0x0)의 (0,0) 이 곧 좌표 — 앵커 때문에 점이 밀리지 않는다 */
+      yAnchor: 0,
       clickable: false,
-      zIndex: 8
+      zIndex: 30           /* 선택 핀(20)보다 위 — 어떤 핀에도 가리지 않는다 */
     });
     M.editOverlay.setMap(M.map);
+    /* 미리보기 핀 자체는 손가락을 받지 않는다 — 그 위를 다시 눌러도 새 자리로 옮겨질 수 있게.
+       (카카오는 content 를 div 한 겹으로 감싸지만, 혹시 지도에 바로 붙는 경우 지도 자체는
+        건드리지 않는다) */
+    try {
+      var wrap = el.parentElement;
+      if (wrap && wrap !== $('map') && wrap.style) wrap.style.pointerEvents = 'none';
+    } catch (e) {}
   }
 
   /** 수정 상태에 맞춰 카드 아래 줄·지도 배너를 바꾼다 */
@@ -1799,41 +1850,72 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   }
 
   /**
-   * 수정 중에는 번호 핀을 지나 지도가 탭을 받도록 한다.
-   * 카카오 CustomOverlay 는 content 를 여러 겹의 div 로 감싸 지도 안에 붙이므로, content 부터
-   * 지도 컨테이너 바로 아래까지 모든 감싸는 요소의 pointer-events 를 none 으로 바꿔 둔다
-   * (끝나면 원래 값으로 되돌린다).
+   * 수정 중에는 번호 핀이 손가락 입력을 받지 않도록 한다.
+   * 카카오 CustomOverlay 는 content 를 div 한 겹으로 감싸 지도에 붙이므로, content 와 그 감싸는
+   * div 한 겹에만 pointer-events:none 을 넣고 끝나면 원래 값으로 되돌린다.
+   * (예전에는 지도 컨테이너까지 조상를 거슬러 올라가며 건드렸는데, 여러 핀이 같이 쓰는
+   *  칸까지 손대서 원상복구가 어긋날 수 있었다)
+   * 지도를 움직이면 화면에 새로 들어온 핀은 감싸는 div 가 새로 만들어지므로, idle 마다 다시 켠다.
    */
+  function markPe(node) {
+    if (!node || !node.style) return;
+    if (node.__vcPe !== undefined) return;      /* 이미 뚫어 둔 칸 */
+    node.__vcPe = node.style.pointerEvents || '';
+    node.style.pointerEvents = 'none';
+    M.editPe.push(node);
+  }
+
   function pinsPassThrough(on) {
     var mapEl = $('map');
     if (!mapEl) return;
     if (!on) {
       var old = M.editPe || [];
       for (var j = 0; j < old.length; j++) {
-        try { old[j].el.style.pointerEvents = old[j].orig; } catch (e) {}
+        try {
+          if (old[j].__vcPe !== undefined) {
+            old[j].style.pointerEvents = old[j].__vcPe;
+            delete old[j].__vcPe;
+          }
+        } catch (e) {}
       }
       M.editPe = null;
       return;
     }
     if (!M.editPe) M.editPe = [];
-    var mr = mapEl.getBoundingClientRect();
-    var mapArea = Math.max(1, mr.width * mr.height);
     for (var i = 0; i < M.overlays.length; i++) {
       var el = null;
       try { el = M.overlays[i].getContent(); } catch (e) { el = null; }
-      var node = el;
-      while (node && node !== mapEl && node.style) {
-        var rr = node.getBoundingClientRect();
-        if (rr.width * rr.height >= mapArea * 0.9) break;   /* 지도 자체 화면(타일·이벤트층)은 건드리지 않는다 */
-        var dup = false;
-        for (var k = 0; k < M.editPe.length; k++) { if (M.editPe[k].el === node) { dup = true; break; } }
-        if (!dup) {
-          M.editPe.push({ el: node, orig: node.style.pointerEvents || '' });
-          node.style.pointerEvents = 'none';
-        }
-        node = node.parentElement;
-      }
+      if (!el) continue;
+      markPe(el);
+      var wrap = el.parentElement;
+      if (wrap && wrap !== mapEl) markPe(wrap);
     }
+  }
+
+  /** 위치수정을 시작할 때 보던 중심·배율 — 취소하면 이 화면으로 정확히 되돌린다 */
+  function restoreEditView() {
+    var v = M.editView;
+    if (!M.map || !v) return;
+    relayoutKeepCenter();
+    try {
+      if (typeof v.level === 'number') M.map.setLevel(v.level);
+      if (v.center) M.map.setCenter(v.center);
+    } catch (e) {}
+  }
+
+  /** 번호 핀이 하나라도 지도에서 떨어져 있으면 다시 붙인다 — 취소 뒤 핀이 사라져 보이는 일 방지 */
+  function reattachPins() {
+    var map = M.map;
+    if (!map) return;
+    var lost = 0;
+    for (var i = 0; i < M.overlays.length; i++) {
+      var ov = M.overlays[i];
+      try {
+        if (ov.getMap && ov.getMap() !== map) { ov.setMap(map); lost++; }
+      } catch (e) {}
+    }
+    if (M.overlays.length !== mappableItems().length) { renderMap(); restoreEditView(); }
+    else if (lost) { renderMapPinsOnly(); }
   }
 
   function startCoordEdit() {
@@ -1843,6 +1925,12 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (M.editOn) return;
     M.editOn = true;
     clearCoordPreview();
+    /* 지금 보던 화면을 기억해 둔다 — 취소하면 이 자리로 정확히 되돌린다.
+       컨테이너 크기와 지도가 아는 크기도 먼저 맞춘다(탭 좌표 정확도). */
+    try {
+      relayoutKeepCenter();
+      M.editView = { center: M.map.getCenter(), level: M.map.getLevel() };
+    } catch (e) { M.editView = null; }
     syncCoordEditUI();
   }
 
@@ -1850,7 +1938,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (!M.editOn) return;
     M.editOn = false;
     clearCoordPreview();
-    syncCoordEditUI();
+    syncCoordEditUI();      /* 번호 핀의 손가락 입력을 원래대로 되돌린다 */
+    restoreEditView();      /* 보던 중심·배율로 → 135개 핀이 보던 그대로 보인다 */
+    reattachPins();         /* 어떤 이유로든 지도에서 빠진 핀이 있으면 다시 붙인다 */
+    M.editView = null;
   }
 
   /** 미리보기 핀 자리를 시트 M·N열에 저장하고 화면·지도 핀을 즉시 옮긴다 */
@@ -1884,6 +1975,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       M.editOn = false;
       clearCoordPreview();
       syncCoordEditUI();
+      M.editView = null;
       renderMap();            /* 새 좌표로 핀을 다시 찍고 그 자리로 지도를 맞춘다 */
       setStatus('saved', res.savedAt || '');
       toast('위치를 저장했습니다');
@@ -1932,6 +2024,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
             if (!ll) return;
             setCoordPreview(ll.getLat(), ll.getLng());
             syncCoordEditUI();
+          });
+          /* 지도를 움직이면 화면에 새로 들어온 핀은 감싸는 div 가 새로 만들어져 손가락을 막는다.
+             수정 중에는 움직임이 끝날 때마다 다시 뚫어 둔다. */
+          kakao.maps.event.addListener(M.map, 'idle', function () {
+            if (M.editOn) pinsPassThrough(true);
           });
         }
         M.ready = true;
@@ -2636,10 +2733,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (v === 'map') {
       /* 숨어 있던 동안 잃은 크기를 되찾아 타일이 잘리지 않게 한다 */
       if (M.ready && M.map) {
-        try { M.map.relayout(); } catch (e) {}
+        relayoutKeepCenter();
         setTimeout(function () {
           if (S.view !== 'map' || !M.ready || !M.map || !mapVisible()) return;
-          try { M.map.relayout(); } catch (e) {}
+          relayoutKeepCenter();
         }, 150);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2686,7 +2783,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     $('mapcard').hidden = true;
     document.body.classList.remove('mc-open');
     fitMapBox();          /* 지도를 원래 높이로 되돌린다 */
-    if (M.ready && M.map && mapVisible()) { try { M.map.relayout(); } catch (e) {} }
+    if (M.ready && M.map && mapVisible()) relayoutKeepCenter();
     if (M.ready) renderMapPinsOnly();
   }
   $('mc-x').addEventListener('click', closeMapCard);
@@ -2776,12 +2873,25 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   window.addEventListener('pagehide', flushAll);
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
-    if (M.ready && M.map) {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        try { M.map.relayout(); if (S.view === 'map') renderMap(); } catch (e) {}
-      }, 120);
-    }
+    if (!M.ready || !M.map) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      try {
+        if (S.view !== 'map') { relayoutKeepCenter(); return; }
+        if (M.editOn) {
+          /* 위치수정 중에는 보던 화면과 찍어 둔 미리보기를 건드리지 않는다.
+             (예전에는 여기서도 renderMap 이 돌아 배율이 4로 당겨지고 중심이 선택 핀으로 튀었다 —
+              주소창이 접히며 resize 가 나는 순간 탭한 자리와 핀이 어긋나고, 취소하면 확대된 채
+              남아 핀이 안 보이는 것처럼 됐다) */
+          fitMapBox();
+          relayoutKeepCenter();
+          pinsPassThrough(true);
+          return;
+        }
+        relayoutKeepCenter();
+        renderMap();
+      } catch (e) {}
+    }, 120);
   });
   /* 카드 내용(이름 줄바꿈·주소)이나 화면 회전으로 카드 높이가 바뀌면 지도 높이도 같이 맞춘다 */
   if (window.ResizeObserver) {
