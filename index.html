@@ -324,14 +324,22 @@ body.mc-open #map{height:calc(100vh - 503px);height:calc(100dvh - 503px);min-hei
 .mc-acts .btn.done:disabled{opacity:.6}
 /* .btn 이 display:flex 라 hidden 속성만으로는 숨지 않는다 */
 .mc-acts .btn[hidden]{display:none}
-/* 위치수정 — 위 네 칸(전화·완료·티맵·카카오) 아래 같은 글자 크기로 한 칸 더 */
-.mc-acts.sub{margin-top:5px}
+/* 위치수정·삭제 — 위 네 칸(전화·완료·티맵·카카오)과 같은 4칸 격자에 맞춘다:
+   [위치수정]이 세 칸, [삭제]가 오른쪽 한 칸. 위 줄 버튼과 폭·높이·간격이 그대로 맞는다. */
+.mc-acts.sub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:5px}
 .mc-acts .btn.pos{border-color:#BCDBD1;color:#00695A;background:#F3FAF7;font-weight:700}
 .mc-acts .btn.pos.save{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
 .mc-acts .btn.pos.save:disabled{background:#C9D8D3;border-color:#C9D8D3;color:#fff}
 .mc-acts .btn.pos.re{border-color:#D7E3DF;color:#4C635C;background:#FAFCFB}
 .mc-acts .btn.pos.re:disabled{color:#A6B6B1;border-style:dashed;background:#FBFCFC}
 .mc-acts .btn.pos.x{border-color:#EED3CD;color:#A62B1A;background:#FFFBFA}
+/* 위치수정이 세 칸을 차지하고, [삭제]는 목록 카드의 [삭제]와 같은 흐린 붉은색으로 오른쪽 한 칸 */
+#mc-pos{grid-column:span 3}
+#mc-del{grid-column:span 1;min-width:0;color:#A6462F;border-color:#EBD6CF;background:#FFFCFB;font-weight:700}
+#mc-del .ico{width:13px;height:13px}
+#mc-del:active{background:#FBEFEB}
+/* 위치수정 중에는 저장·다시 찍기·취소 세 칸으로 — 4칸 격자를 3칸으로 */
+.mc-acts.sub.editing{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:359.98px){
   .mc-acts{gap:4px}
   .mc-acts .btn{font-size:10.5px;padding:0 2px;gap:3px}
@@ -588,6 +596,7 @@ body.sheet-open,body.dlg-open{overflow:hidden}
     </div>
     <div class="mc-acts sub" id="mc-posacts">
       <button class="btn pos" id="mc-pos" type="button" aria-label="지도에서 핀 위치 수정"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21.2s6.6-6.1 6.6-10.7a6.6 6.6 0 0 0-13.2 0C5.4 15.1 12 21.2 12 21.2z"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor" stroke="none"/></svg>위치수정</button>
+      <button class="btn mcdel" id="mc-del" type="button" data-act="mdel" aria-label="지도 카드에서 명단 삭제"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7h15.6M9.6 7V4.9h4.8V7M6.6 7l.8 12.1h9.2L17.4 7M10.1 10.6v5.4M13.9 10.6v5.4"/></svg>삭제</button>
       <button class="btn pos save" id="mc-pos-save" type="button" hidden disabled>이 위치로 저장</button>
       <button class="btn pos re" id="mc-pos-re" type="button" hidden disabled>다시 찍기</button>
       <button class="btn pos x" id="mc-pos-x" type="button" hidden>취소</button>
@@ -2321,6 +2330,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (banner) banner.hidden = !on;
     pinsPassThrough(on);   /* 번호 핀이 손가락 입력을 받지 않도록 */
     $('mc-pos').hidden = on;
+    /* 위치수정 중에는 [삭제]를 숨긴다 — 카드 줄은 저장·다시 찍기·취소 세 칸 */
+    var mcdel = $('mc-del');
+    if (mcdel) mcdel.hidden = on;
+    var posacts = $('mc-posacts');
+    if (posacts) posacts.classList.toggle('editing', on);
     $('mc-pos-save').hidden = !on;
     $('mc-pos-re').hidden = !on;
     $('mc-pos-x').hidden = !on;
@@ -3501,7 +3515,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
         return;
       }
       DELM.busy = false;
+      var wasSel = (M.selKey === keyOf(it));
       closeDelete();
+      /* 지도에서 지운 항목이면 하단 카드를 닫고, 핀은 fetchBoard() 의 다시 그리기로 새로고침한다 */
+      if (wasSel) closeMapCard();
       setStatus('saved');
       toast(res.name + ' 삭제 · 정기 ' + res.total + '곳');
       fetchBoard();
@@ -3673,6 +3690,14 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   $('mapcard').addEventListener('click', onDateAreaClick);
   $('mapcard').addEventListener('click', function (ev) {
+    /* 지도 하단 카드의 [삭제] — 목록과 같은 2단계 확인으로 명단에서 지운다 */
+    var mdel = ev.target.closest('[data-act="mdel"]');
+    if (mdel) {
+      ev.preventDefault();
+      var dit = M.selKey ? S.byKey[M.selKey] : null;
+      if (dit && dit.type === 'regular') openDelete(dit);
+      return;
+    }
     /* 지도 카드의 중개사 상호 → 잔금 이력 팝업 */
     var nmBtn = ev.target.closest('[data-act="hist"]');
     if (!nmBtn) return;
