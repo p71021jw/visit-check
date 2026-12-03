@@ -71,6 +71,13 @@ h1{position:relative;margin:13px 0 4px;font-size:23px;font-weight:800;letter-spa
 .vt svg{width:12px;height:12px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linejoin:round}
 .vt.on{background:#fff;color:var(--hana-deep);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .vhint{margin-left:auto;font-size:9.5px;color:var(--sub);line-height:1.3;text-align:right}
+/* 중개사 추가 — 탭 줄 오른쪽 끝의 작은 버튼 (지도 탭에서도 자리 그대로) */
+.addbtn{margin-left:6px;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;height:28px;
+  padding:0 10px 0 7px;border:1px solid #B7DCCF;border-radius:999px;background:#fff;color:#00695A;
+  font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;cursor:pointer;white-space:nowrap;
+  box-shadow:0 1px 2px rgba(2,48,40,.06)}
+.addbtn svg{width:12px;height:12px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.addbtn:active{background:#EFF8F4}
 .tabs{display:flex;gap:5px;padding:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;display:block;text-align:center;text-box-trim:trim-both;text-box-edge:cap alphabetic;padding:10.3px 10px;border-radius:999px;cursor:pointer;
@@ -165,6 +172,10 @@ button.vdate.add{color:#5E8077;background:#fff;border:1px dashed #BCD5CD;font-we
 .btn .ico{width:14px;height:14px;flex:0 0 auto}
 .btn.tel{border-color:#BCDBD1;color:#00695A;background:#FAFDFC}
 .btn.off{color:#A6B6B1;border-style:dashed;background:#FBFCFC}
+/* 카드의 [삭제] — 체크·지도와 헷갈리지 않게 오른쪽 끝에 좁고 흐린 붉은색으로 */
+.btn.del{flex:0 0 auto;width:58px;color:#A6462F;border-color:#EBD6CF;background:#FFFCFB;font-weight:700}
+.btn.del:active{background:#FBEFEB}
+.btn.del .ico{width:13px;height:13px}
 .btn:active{transform:scale(.985);background:#F3F8F6}
 .memo{width:100%;margin-top:8px;padding:9px 10px;border-radius:9px;border:1px solid #E1EBE7;background:#FBFDFC;
   font:inherit;font-size:11.5px;color:var(--ink)}
@@ -360,6 +371,72 @@ body.hist-open{overflow:hidden}
   .histwrap{align-items:center;padding:24px}
   .hist{border-radius:18px;max-height:76vh;padding-bottom:12px}
 }
+/* ── 중개사 추가 시트(아래에서 올라오는 입력창) ── */
+.sheetwrap{position:fixed;inset:0;z-index:44;display:flex;align-items:flex-end;justify-content:center}
+.sheetwrap[hidden]{display:none}
+.sheetbg{position:absolute;inset:0;background:rgba(6,32,27,.46)}
+.sheet{position:relative;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;
+  background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -12px 34px rgba(0,0,0,.26);
+  padding:12px 14px calc(10px + env(safe-area-inset-bottom));animation:histup .2s ease-out}
+.sheet-head{display:flex;align-items:flex-start;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.sheet-head .sh{min-width:0;flex:1}
+.sheet-head h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.sheet-sub{margin:3px 0 0;font-size:10.5px;line-height:1.45;color:var(--sub)}
+.sheet-x{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:9px;background:#EEF3F1;color:#5E726B;
+  font:inherit;font-size:13px;line-height:1;cursor:pointer;padding:0}
+.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 0 2px}
+.fld{display:block;margin:0 0 9px}
+.fld>span{display:block;margin:0 0 4px;font-size:10.5px;font-weight:700;color:#4C635C;letter-spacing:-.01em}
+.fld>span b{font-size:9.5px;font-weight:800;color:#B0791F;margin-left:2px}
+.fld>span em{font-style:normal;font-weight:500;color:#93A59E;margin-left:4px}
+.fld input,.fld select{width:100%;height:38px;padding:0 10px;border:1px solid #DCE8E3;border-radius:10px;
+  background:#FBFDFC;font-family:inherit;font-size:13px;color:var(--ink)}
+.fld select{-webkit-appearance:auto;appearance:auto}
+.fld input:focus,.fld select:focus{outline:none;border-color:#8ACBB8;background:#fff;box-shadow:0 0 0 3px rgba(21,171,141,.1)}
+.fld2{display:flex;gap:8px}
+.fld2 .fld{flex:1;min-width:0}
+.findbtn{width:100%;height:36px;margin:-2px 0 9px;border:1px dashed #B7DCCF;border-radius:10px;
+  background:#F4FBF8;color:#00695A;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.findbtn:active{background:#E7F6F0}
+.findbtn[disabled]{color:#9DB2AA;background:#F7FAF9;cursor:default}
+.flist{margin:0 0 9px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.flist[hidden]{display:none}
+.fres{display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid #F1F6F4;
+  background:#fff;font:inherit;cursor:pointer}
+.fres:last-child{border-bottom:0}
+.fres:active{background:#F1F8F5}
+.fres b{display:block;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.fres span{display:block;margin-top:1px;font-size:10.5px;line-height:1.45;color:var(--sub);word-break:break-all}
+.mapbox{margin:0 0 9px}
+.mapbox[hidden]{display:none}
+#f-map{height:132px;border-radius:11px;border:1px solid var(--line);background:#E8EEEB;overflow:hidden}
+.mapbox-cap{margin:5px 2px 0;font-size:9.5px;line-height:1.4;color:var(--sub)}
+.sheet-note{margin:2px 0 0;font-size:10px;line-height:1.55;color:#A6462F;font-weight:600;white-space:pre-line}
+.sheet-note:empty{display:none}
+.sheet-foot{display:flex;gap:7px;padding-top:9px;border-top:1px solid var(--line)}
+.sbtn{flex:1;height:44px;border-radius:11px;border:1px solid #D6E4DF;background:#fff;color:#2C544A;
+  font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.sbtn.ghost{flex:0 0 34%;color:#5E726B;background:#F7FAF9}
+.sbtn.main{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
+.sbtn.main:disabled{background:#C9D8D3;border-color:#C9D8D3;cursor:default}
+.sbtn.danger{background:#B4402F;border-color:#B4402F;color:#fff}
+.sbtn.danger:disabled{background:#D8B4AC;border-color:#D8B4AC;cursor:default}
+body.sheet-open,body.dlg-open{overflow:hidden}
+@media (min-width:600px){
+  .sheetwrap{align-items:center;padding:24px}
+  .sheet{border-radius:18px;max-height:86vh}
+}
+/* ── 삭제 2단계 확인 ── */
+.dlgwrap{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;padding:22px}
+.dlgwrap[hidden]{display:none}
+.dlgbg{position:absolute;inset:0;background:rgba(6,32,27,.5)}
+.dlg{position:relative;width:100%;max-width:330px;background:#fff;border-radius:16px;padding:18px 16px 14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.3);animation:histup .18s ease-out}
+.dlg h3{margin:0 0 7px;font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.dlg p{margin:0 0 6px;font-size:12px;line-height:1.55;color:#3F5A53;word-break:break-all}
+.dlg p b{font-weight:800;color:var(--ink)}
+.dlg .dlg-note{color:#A6462F;font-size:11px;font-weight:600}
+.dlg-acts{display:flex;gap:7px;margin-top:12px}
 /* ── 하단 저장 바 ── */
 .savebar{position:fixed;bottom:0;left:0;right:0;z-index:8;max-width:760px;margin:0 auto;
   display:flex;align-items:center;gap:10px;padding:9px 14px calc(9px + env(safe-area-inset-bottom));
@@ -453,6 +530,8 @@ body.hist-open{overflow:hidden}
         <svg viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-10.7A6.5 6.5 0 0 0 5.5 10.3C5.5 15 12 21 12 21z"/><circle cx="12" cy="10.2" r="2.2"/></svg>지도</button>
     </div>
     <span class="vhint" id="vhint"></span>
+    <button class="addbtn" id="addbtn" type="button" aria-label="중개사 추가">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>추가</button>
   </div>
   <nav class="tabs" id="tabs" aria-label="주차 필터"></nav>
   <div class="search" id="searchrow">
@@ -530,6 +609,68 @@ body.hist-open{overflow:hidden}
   </div>
 </div>
 
+<div class="sheetwrap" id="addwrap" hidden>
+  <div class="sheetbg" id="add-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="sheet-head">
+      <div class="sh">
+        <h3 id="add-title">중개사 추가</h3>
+        <p class="sheet-sub">구글 시트 정기방문_체크표에 새 줄로 들어갑니다</p>
+      </div>
+      <button class="sheet-x" id="add-x" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <label class="fld" for="f-name"><span>상호 <b>필수</b></span>
+        <input id="f-name" type="text" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="예) 도원청운공인중개사사무소"></label>
+      <div class="fld2">
+        <label class="fld" for="f-week"><span>주차</span>
+          <select id="f-week"><option>1주차</option><option>2주차</option><option>3주차</option><option>4주차</option></select></label>
+        <label class="fld" for="f-cat"><span>구분</span>
+          <select id="f-cat"><option>개척</option><option>기존</option></select></label>
+      </div>
+      <label class="fld" for="f-course"><span>코스 <em>목록에서 고르거나 직접 입력</em></span>
+        <input id="f-course" type="text" list="f-course-list" autocomplete="off" spellcheck="false" placeholder="예) 1코스 대곡·도원">
+        <datalist id="f-course-list"></datalist></label>
+      <label class="fld" for="f-tel"><span>전화번호</span>
+        <input id="f-tel" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000 / 053-000-0000"></label>
+      <label class="fld" for="f-addr"><span>주소</span>
+        <input id="f-addr" type="text" autocomplete="off" spellcheck="false" placeholder="대구 달서구 …"></label>
+      <button class="findbtn" id="f-find" type="button">주소/좌표 찾기</button>
+      <div class="flist" id="f-results" hidden></div>
+      <div class="mapbox" id="f-mapbox" hidden>
+        <div id="f-map"></div>
+        <p class="mapbox-cap" id="f-mapcap">지도를 눌러 핀 위치를 조정할 수 있습니다</p>
+      </div>
+      <div class="fld2">
+        <label class="fld" for="f-lat"><span>위도</span>
+          <input id="f-lat" type="text" inputmode="decimal" autocomplete="off" placeholder="35.000000"></label>
+        <label class="fld" for="f-lng"><span>경도</span>
+          <input id="f-lng" type="text" inputmode="decimal" autocomplete="off" placeholder="128.000000"></label>
+      </div>
+      <label class="fld" for="f-memo"><span>메모</span>
+        <input id="f-memo" type="text" autocomplete="off" placeholder="예) 단지 내 상가, 부재 시 재방문"></label>
+      <p class="sheet-note" id="add-note"></p>
+    </div>
+    <div class="sheet-foot">
+      <button class="sbtn ghost" id="add-cancel" type="button">취소</button>
+      <button class="sbtn main" id="add-save" type="button">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlgwrap" id="delwrap" hidden>
+  <div class="dlgbg" id="del-bg"></div>
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="del-title">
+    <h3 id="del-title">명단에서 삭제할까요?</h3>
+    <p id="del-body"></p>
+    <p class="dlg-note" id="del-note">구글 시트 정기방문_체크표에서도 바로 삭제됩니다.</p>
+    <div class="dlg-acts">
+      <button class="sbtn ghost" id="del-cancel" type="button">취소</button>
+      <button class="sbtn danger" id="del-ok" type="button">삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="savebar">
   <span class="st"><i class="dot" id="dot"></i><span id="save-state">시트 연결 중…</span></span>
   <button id="reload" type="button">
@@ -573,6 +714,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   /* 티맵 = 길안내 화살표, 카카오맵 = 말풍선 */
   var ICON_TMAP = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20.5 3.5 3.6 10.4l6.9 2.6 2.6 6.9z"/></svg>';
   var ICON_KAKAO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.9c-4.9 0-8.9 3.1-8.9 6.9 0 2.5 1.7 4.6 4.2 5.9l-1 3.4 3.8-2.2c.6.1 1.3.2 1.9.2 4.9 0 8.9-3.1 8.9-6.9S16.9 3.9 12 3.9z"/></svg>';
+  var ICON_TRASH = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7h15.6M9.6 7V4.9h4.8V7M6.6 7l.8 12.1h9.2L17.4 7M10.1 10.6v5.4M13.9 10.6v5.4"/></svg>';
 
   /* ── 상태 ─────────────────────────────────────────── */
   /* 주소 끝 ?week=1~4 로 들어오면 그 주차 탭을 바로 연다. (?view=map 이면 지도부터) */
@@ -1165,6 +1307,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       task = apiPost({ action: 'visitDate', sheetType: args[0], row: args[1], visitDate: args[2], slot: args[3] });
     } else if (method === 'updateCoord') {
       task = apiPost({ action: 'updateCoord', sheetType: args[0], row: args[1], lat: args[2], lng: args[3] });
+    } else if (method === 'addBroker') {
+      task = apiPost({ action: 'addBroker', name: args[0], week: args[1], course: args[2],
+        category: args[3], phone: args[4], address: args[5], lat: args[6], lng: args[7], memo: args[8] });
+    } else if (method === 'deleteBroker') {
+      task = apiPost({ action: 'deleteBroker', row: args[0], name: args[1] });
     } else {
       if (onFail) onFail(new Error('알 수 없는 호출입니다: ' + method));
       return;
@@ -1198,6 +1345,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   /* 비밀번호를 지우고 잠금 화면으로 되돌린다 (기기에는 남기지 않는다) */
   function lockOut(msg) {
     if (M.editOn) cancelCoordEdit();
+    if (typeof closeAddModal === 'function') { ADDM.saving = false; closeAddModal(); }
+    if (typeof closeDelete === 'function') { DELM.busy = false; closeDelete(); }
     savePass('');
     S.reg = [];
     S.bal = [];
@@ -1591,6 +1740,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
           (IS_ANDROID ? '' : ' target="_blank"') +
           (inApp ? ' data-act="inappmap"' : '') +
           ' rel="noopener" aria-label="' + esc(it.name || it.client) + ' 지도 보기">' + ICON_PIN + mapLabel + '</a>' +
+        '<button class="btn del" type="button" data-act="del" aria-label="' +
+          esc(it.name || it.client) + ' 명단에서 삭제">' + ICON_TRASH + '삭제</button>' +
       '</div>' +
       '<input class="memo" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="' + memoPh +
         '" aria-label="' + esc((it.name || it.client || '') + ' 메모') + '" value="' + esc(memoVal) + '">' +
@@ -2976,8 +3127,422 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     }, function () { quietBusy = false; });
   }
 
+  /* ── 중개사 추가 · 삭제 (구글 시트에 바로 반영) ────────
+     추가: 고른 주차의 마지막 줄 바로 아래에 새 줄을 넣고 A열 통번호를 다시 매긴다.
+     삭제: 서버가 그 줄의 상호를 대조해 같은 때만 지운다(2단계 확인 → API).
+     둘 다 Apps Script addBroker·deleteBroker 가 있어야 하므로, 예전 코드가 올라가
+     있으면 '배포가 필요합니다' 안내를 띄운다. */
+  var ADDM = { on: false, map: null, pin: null, seq: 0, saving: false, kakao: false, results: [], syncing: false };
+  var DELM = { it: null, step: 0, busy: false };
+
+  /** 입력한 좌표 글자 → 숫자, 빈 값 → null, 글자 → NaN */
+  function numOrNull(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return null;
+    var n = Number(s.replace(/,/g, ''));
+    return isFinite(n) ? n : NaN;
+  }
+
+  function staleApi(msg) { return /알 수 없는 요청/.test(String(msg || '')); }
+
+  /** 받침에 따라 '을/를' — '테스트중개사을(를)' 같은 어색한 문구를 피한다 */
+  function eul(word) {
+    var s = String(word || '').trim();
+    if (!s) return '을(를)';
+    var c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return '을(를)';
+    return ((c - 0xAC00) % 28) ? '을' : '를';
+  }
+
+  function courseListFor(week) {
+    var seen = {}, out = [];
+    S.reg.forEach(function (it) {
+      if (it.week !== week || !it.course) return;
+      if (seen[it.course]) return;
+      seen[it.course] = 1;
+      out.push(it.course);
+    });
+    return out;
+  }
+
+  function paintCourses() {
+    var list = $('f-course-list');
+    if (!list) return;
+    list.innerHTML = courseListFor($('f-week').value).map(function (c) {
+      return '<option value="' + esc(c) + '"></option>';
+    }).join('');
+  }
+
+  function ensureKakaoForAdd() {
+    var btn = $('f-find');
+    var ready = !!(window.kakao && window.kakao.maps && window.kakao.maps.services);
+    if (ready) { ADDM.kakao = true; btn.disabled = false; return; }
+    ADDM.kakao = false;
+    btn.disabled = true;
+    btn.textContent = '지도 준비 중…';
+    loadKakao(function (err) {
+      ADDM.kakao = !err && !!(window.kakao && window.kakao.maps && window.kakao.maps.services);
+      btn.textContent = '주소/좌표 찾기';
+      btn.disabled = !ADDM.kakao;
+      if (!ADDM.kakao && !$('add-note').textContent) {
+        $('add-note').textContent = '주소·좌표 검색을 쓸 수 없습니다. 위도·경도를 직접 입력하거나 비워 두세요.';
+      }
+    });
+  }
+
+  function openAddModal() {
+    if (!S.ready || !$('lock').hidden) { toast('시트를 불러온 뒤에 추가할 수 있습니다'); return; }
+    ADDM.on = true;
+    ADDM.saving = false;
+    ADDM.seq++;
+    ADDM.results = [];
+    ['f-name', 'f-tel', 'f-addr', 'f-memo', 'f-course'].forEach(function (id) { $(id).value = ''; });
+    $('f-lat').value = '';
+    $('f-lng').value = '';
+    $('f-cat').value = '개척';
+    $('f-week').value = /^[1-4]주차$/.test(S.tab) ? S.tab : '1주차';
+    paintCourses();
+    paintFindResults([]);
+    $('f-mapbox').hidden = true;
+    $('add-note').textContent = '';
+    var btn = $('add-save');
+    btn.disabled = false;
+    btn.textContent = '추가하기';
+    $('addwrap').hidden = false;
+    document.body.classList.add('sheet-open');
+    try { $('f-name').focus(); } catch (e) {}
+    ensureKakaoForAdd();
+    setTimeout(function () {
+      if (ADDM.on && ADDM.map) { try { ADDM.map.relayout(); } catch (e) {} }
+    }, 140);
+  }
+
+  function closeAddModal() {
+    if (ADDM.saving) return;
+    ADDM.on = false;
+    $('addwrap').hidden = true;
+    document.body.classList.remove('sheet-open');
+    paintFindResults([]);
+  }
+
+  function paintFindResults(list) {
+    var box = $('f-results');
+    /* 상호 검색 결과를 먼저 — 연락처까지 같이 채워지므로 고르기 좋다 */
+    ADDM.results = (list || []).slice().sort(function (a, b) {
+      return (a.kind === '상호' ? 0 : 1) - (b.kind === '상호' ? 0 : 1);
+    });
+    if (!ADDM.results.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = ADDM.results.map(function (r, i) {
+      var sub = [r.kind, r.road || r.addr, r.tel].filter(Boolean).join(' · ');
+      return '<button class="fres" type="button" data-i="' + i + '"><b>' + esc(r.name) +
+        '</b><span>' + esc(sub) + '</span></button>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  /* 카카오 Places(상호) + Geocoder(주소)로 대구 안 후보를 찾아 보여 준다 */
+  function findPlace() {
+    var name = $('f-name').value.trim();
+    var addr = $('f-addr').value.trim();
+    if (!name && !addr) { toast('상호나 주소를 먼저 입력해 주세요'); return; }
+    if (!ADDM.kakao || !window.kakao || !kakao.maps.services) {
+      toast('주소 검색을 쓸 수 없습니다 · 좌표를 직접 입력해 주세요');
+      return;
+    }
+    var btn = $('f-find');
+    btn.disabled = true;
+    btn.textContent = '찾는 중…';
+    var seq = ++ADDM.seq;
+    var found = [];
+    var pending = 1;
+    var finish = function () {
+      if (--pending > 0) return;
+      if (seq !== ADDM.seq || !ADDM.on) return;
+      btn.disabled = false;
+      btn.textContent = '주소/좌표 찾기';
+      if (!found.length) { toast('검색 결과가 없습니다 · 주소를 직접 입력해 주세요'); return; }
+      paintFindResults(found);
+    };
+    if (addr) {
+      pending++;
+      try {
+        new kakao.maps.services.Geocoder().addressSearch(addr, function (res, st) {
+          if (st === kakao.maps.services.Status.OK && res && res.length) {
+            var a0 = res[0];
+            found.push({
+              kind: '주소',
+              name: addr,
+              addr: a0.address_name || addr,
+              road: (a0.road_address && a0.road_address.address_name) || '',
+              tel: '',
+              lat: Number(a0.y),
+              lng: Number(a0.x)
+            });
+          }
+          finish();
+        });
+      } catch (e) { finish(); }
+    }
+    var kw = name || addr;
+    if (kw.indexOf('대구') < 0) kw += ' 대구';
+    pending++;
+    try {
+      new kakao.maps.services.Places().keywordSearch(kw, function (res, st) {
+        if (st === kakao.maps.services.Status.OK) {
+          (res || []).slice(0, 6).forEach(function (p) {
+            found.push({
+              kind: '상호',
+              name: p.place_name,
+              addr: p.address_name || '',
+              road: p.road_address_name || '',
+              tel: p.phone || '',
+              lat: Number(p.y),
+              lng: Number(p.x)
+            });
+          });
+        }
+        finish();
+      }, { size: 6 });
+    } catch (e) { finish(); }
+    try { finish(); } catch (e) {}
+  }
+
+  function applyFindResult(i) {
+    var r = ADDM.results[i];
+    if (!r) return;
+    if (r.kind === '상호' && !$('f-name').value.trim()) $('f-name').value = r.name;
+    var addr = r.road || r.addr;
+    if (addr) $('f-addr').value = addr;
+    if (r.tel && !$('f-tel').value.trim()) $('f-tel').value = r.tel;
+    paintFindResults([]);
+    if (isFinite(r.lat) && isFinite(r.lng)) showAddPin(r.lat, r.lng);
+    else $('add-note').textContent = '좌표를 찾지 못했습니다. 위도·경도를 직접 입력하거나 비워 두세요.';
+  }
+
+  function showAddPin(lat, lng) {
+    var la = Number(lat), ln = Number(lng);
+    if (!isFinite(la) || !isFinite(ln)) return;
+    ADDM.syncing = true;
+    $('f-lat').value = la.toFixed(6);
+    $('f-lng').value = ln.toFixed(6);
+    ADDM.syncing = false;
+    $('f-mapbox').hidden = false;
+    if (!window.kakao || !window.kakao.maps) return;
+    var pos = new kakao.maps.LatLng(la, ln);
+    if (!ADDM.map) {
+      ADDM.map = new kakao.maps.Map($('f-map'), { center: pos, level: 4 });
+      kakao.maps.event.addListener(ADDM.map, 'click', function (ev) {
+        var ll = ev.latLng;
+        putAddMarker(ll.getLat(), ll.getLng());
+      });
+    }
+    try { ADDM.map.relayout(); } catch (e) {}
+    ADDM.map.setCenter(pos);
+    putAddMarker(la, ln);
+  }
+
+  /* 핀을 옮기면 위도·경도 칸도 같이 바뀌고, 손으로 고친 좌표는 핀이 따라간다 */
+  function putAddMarker(lat, lng) {
+    var la = Number(lat), ln = Number(lng);
+    if (!ADDM.map || !isFinite(la) || !isFinite(ln)) return;
+    var pos = new kakao.maps.LatLng(la, ln);
+    if (!ADDM.pin) {
+      ADDM.pin = new kakao.maps.Marker({ position: pos, map: ADDM.map, draggable: true });
+      kakao.maps.event.addListener(ADDM.pin, 'dragend', function () {
+        var p = ADDM.pin.getPosition();
+        ADDM.syncing = true;
+        $('f-lat').value = Number(p.getLat()).toFixed(6);
+        $('f-lng').value = Number(p.getLng()).toFixed(6);
+        ADDM.syncing = false;
+      });
+    } else {
+      ADDM.pin.setPosition(pos);
+    }
+    ADDM.syncing = true;
+    $('f-lat').value = la.toFixed(6);
+    $('f-lng').value = ln.toFixed(6);
+    ADDM.syncing = false;
+  }
+
+  function onLatLngEdit() {
+    if (ADDM.syncing) return;
+    var la = numOrNull($('f-lat').value);
+    var ln = numOrNull($('f-lng').value);
+    if (la === null || ln === null || !isFinite(la) || !isFinite(ln)) return;
+    if (la < -90 || la > 90 || ln < -180 || ln > 180) return;
+    if (!window.kakao || !window.kakao.maps) return;
+    if (!ADDM.map) { showAddPin(la, ln); return; }
+    $('f-mapbox').hidden = false;
+    try { ADDM.map.relayout(); } catch (e) {}
+    ADDM.map.setCenter(new kakao.maps.LatLng(la, ln));
+    putAddMarker(la, ln);
+  }
+
+  function saveAdd() {
+    if (ADDM.saving) return;
+    var name = $('f-name').value.trim();
+    if (!name) { toast('상호를 입력해 주세요'); try { $('f-name').focus(); } catch (e) {} return; }
+    var la = numOrNull($('f-lat').value);
+    var ln = numOrNull($('f-lng').value);
+    if (isNaN(la) || isNaN(ln)) { $('add-note').textContent = '위도·경도는 숫자로 넣어 주세요.'; return; }
+    if ((la === null) !== (ln === null)) { $('add-note').textContent = '위도와 경도는 함께 넣어 주세요.'; return; }
+    $('add-note').textContent = '';
+    var body = {
+      name: name,
+      week: $('f-week').value,
+      course: $('f-course').value.trim(),
+      category: $('f-cat').value,
+      phone: $('f-tel').value.trim(),
+      address: $('f-addr').value.trim(),
+      lat: la,
+      lng: ln,
+      memo: $('f-memo').value.trim()
+    };
+    ADDM.saving = true;
+    var btn = $('add-save');
+    btn.disabled = true;
+    btn.textContent = '추가 중…';
+    setStatus('busy', '시트에 추가 중…');
+    srv('addBroker', [body.name, body.week, body.course, body.category, body.phone,
+      body.address, body.lat, body.lng, body.memo], function (res) {
+      ADDM.saving = false;
+      btn.disabled = false;
+      btn.textContent = '추가하기';
+      if (!res || res.ok !== true) {
+        var msg = (res && res.error) ? String(res.error) : '추가하지 못했습니다';
+        if (staleApi(msg)) {
+          $('add-note').textContent = 'Apps Script 최신 코드(Code_crud) 배포가 필요합니다.\n' +
+            'script.google.com 에 붙여넣고 [배포 → 새 버전]을 한 뒤 다시 시도해 주세요.';
+          setStatus('failed', 'Apps Script 재배포 필요');
+        } else {
+          $('add-note').textContent = msg;
+          setStatus('failed');
+        }
+        return;
+      }
+      closeAddModal();
+      setStatus('saved');
+      if (res.week && S.tab !== '전체' && S.tab !== res.week) S.tab = res.week;
+      if (S.q) { S.q = ''; $('q').value = ''; $('q-clear').classList.remove('on'); }
+      if (S.view !== 'list') {
+        S.view = 'list';
+        Array.prototype.forEach.call(document.querySelectorAll('#viewtog .vt'), function (x) {
+          x.classList.toggle('on', x.dataset.view === 'list');
+        });
+        closeMapCard();
+      }
+      toast(res.name + ' 추가 · 정기 ' + res.total + '곳');
+      var newKey = 'r' + res.row;
+      fetchBoard(function () {
+        setTimeout(function () { scrollListToKey(newKey); }, 80);
+      });
+    }, function (err) {
+      ADDM.saving = false;
+      btn.disabled = false;
+      btn.textContent = '추가하기';
+      $('add-note').textContent = (err && err.message) || '연결을 확인해 주세요';
+      setStatus('failed');
+    });
+  }
+
+  /* 삭제: 1) 확인 → 2) '정말 삭제' 한 번 더 → 서버가 상호를 대조해 지운다 */
+  function openDelete(it) {
+    if (!it || it.type !== 'regular') return;
+    DELM.it = it;
+    DELM.step = 1;
+    DELM.busy = false;
+    $('del-title').textContent = '명단에서 삭제할까요?';
+    $('del-body').innerHTML = '<b>' + esc(it.name) + '</b>' + eul(it.name) + ' 명단에서 삭제합니다.';
+    $('del-note').textContent = '구글 시트 정기방문_체크표에서도 바로 삭제됩니다.';
+    var ok = $('del-ok');
+    ok.textContent = '삭제';
+    ok.className = 'sbtn danger';
+    ok.disabled = false;
+    $('delwrap').hidden = false;
+    document.body.classList.add('dlg-open');
+  }
+
+  function closeDelete() {
+    if (DELM.busy) return;
+    DELM.it = null;
+    DELM.step = 0;
+    $('delwrap').hidden = true;
+    document.body.classList.remove('dlg-open');
+  }
+
+  function confirmDelete() {
+    var it = DELM.it;
+    if (!it || DELM.busy) return;
+    var btn = $('del-ok');
+    if (DELM.step === 1) {
+      DELM.step = 2;
+      $('del-note').textContent = '한 번 더 누르면 구글 시트에서 삭제됩니다. 되돌릴 수 없습니다.';
+      btn.textContent = '정말 삭제';
+      btn.className = 'sbtn danger armed';
+      return;
+    }
+    DELM.busy = true;
+    btn.disabled = true;
+    btn.textContent = '삭제 중…';
+    setStatus('busy', '시트에서 삭제 중…');
+    srv('deleteBroker', [it.row, it.name], function (res) {
+      DELM.busy = false;
+      if (!res || res.ok !== true) {
+        var msg = (res && res.error) ? String(res.error) : '삭제하지 못했습니다';
+        btn.disabled = false;
+        btn.textContent = '정말 삭제';
+        $('del-note').textContent = staleApi(msg)
+          ? 'Apps Script 최신 코드(Code_crud) 배포가 필요합니다. 새 버전을 배포한 뒤 다시 시도해 주세요.'
+          : msg;
+        setStatus('failed');
+        if (res && /mismatch|range|empty/.test(String(res.code || ''))) {
+          setTimeout(function () { DELM.busy = false; closeDelete(); fetchBoard(); }, 1800);
+        }
+        return;
+      }
+      DELM.busy = false;
+      closeDelete();
+      setStatus('saved');
+      toast(res.name + ' 삭제 · 정기 ' + res.total + '곳');
+      fetchBoard();
+    }, function (err) {
+      DELM.busy = false;
+      btn.disabled = false;
+      btn.textContent = '정말 삭제';
+      $('del-note').textContent = (err && err.message) || '연결을 확인해 주세요';
+      setStatus('failed');
+    });
+  }
+
+  $('addbtn').addEventListener('click', openAddModal);
+  $('add-x').addEventListener('click', closeAddModal);
+  $('add-cancel').addEventListener('click', closeAddModal);
+  $('add-bg').addEventListener('click', closeAddModal);
+  $('add-save').addEventListener('click', saveAdd);
+  $('f-find').addEventListener('click', findPlace);
+  $('f-week').addEventListener('change', paintCourses);
+  $('f-lat').addEventListener('change', onLatLngEdit);
+  $('f-lng').addEventListener('change', onLatLngEdit);
+  $('f-results').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.fres');
+    if (!b) return;
+    applyFindResult(Number(b.dataset.i));
+  });
+  $('del-ok').addEventListener('click', confirmDelete);
+  $('del-cancel').addEventListener('click', closeDelete);
+  $('del-bg').addEventListener('click', closeDelete);
+
   /* ── 이벤트 ───────────────────────────────────────── */
   $('list').addEventListener('click', function (ev) {
+    /* 카드의 [삭제] — 명단에서 지우기(2단계 확인) */
+    var delBtn = ev.target.closest('[data-act="del"]');
+    if (delBtn) {
+      ev.preventDefault();
+      var dcard = delBtn.closest('.card');
+      var dit = dcard ? S.byKey[dcard.dataset.key] : null;
+      if (dit) openDelete(dit);
+      return;
+    }
     /* 중개사 상호 → 잔금 이력 팝업 (완료 체크보다 먼저 처리: 이름이 카드 윗줄 안에 있다) */
     var nmBtn = ev.target.closest('[data-act="hist"]');
     if (nmBtn && $('list').contains(nmBtn)) {
@@ -3118,7 +3683,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   $('hist-x').addEventListener('click', closeHistory);
   $('hist-bg').addEventListener('click', closeHistory);
   document.addEventListener('keydown', function (ev) {
-    if ((ev.key === 'Escape' || ev.key === 'Esc') && !$('histwrap').hidden) closeHistory();
+    if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
+    if (!$('delwrap').hidden) { closeDelete(); return; }
+    if (!$('addwrap').hidden) { closeAddModal(); return; }
+    if (!$('histwrap').hidden) closeHistory();
   });
   $('mapcard').addEventListener('keydown', onDateAreaKey);
 
