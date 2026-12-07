@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#00453A">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#00453A">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1514">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
 <!-- 홈 화면에 설치했을 때 주소창·하단 메뉴바 없이 앱처럼 뜨게 하는 설정 -->
 <meta name="mobile-web-app-capable" content="yes">
@@ -493,6 +494,78 @@ body.sheet-open,body.dlg-open{overflow:hidden}
 .lock-err{min-height:15px;margin-top:9px;font-size:10.5px;line-height:1.45;color:var(--red);font-weight:600;white-space:pre-line}
 #lock-btn{margin-top:7px;border:0;background:transparent;color:#8A9C95;font:inherit;font-size:9.5px;line-height:1.4;
   text-decoration:underline;cursor:pointer;padding:4px 6px}
+@media (prefers-color-scheme: dark){
+  :root{
+    --hana:#14A38B;--hana-deep:#0E7C69;--hana-mid:#14A38B;
+    --mint:#122D28;--line:#263430;--ink:#EAF1EF;--sub:#9EB0AA;
+    --amber:#E0A442;--bg:#0F1514;--red:#E36B5B;
+  }
+  .hero{background:linear-gradient(152deg,#003028 0%,#00493C 56%,#096B5A 100%)}
+  .summary,.card,.tab,.search,.btn,.vdate-inp,.vbtn,.mc,.hist,.sheet,.dlg,.lockbox,.flist,.fres{
+    background:#17201E;border-color:var(--line);color:var(--ink)
+  }
+  .summary{box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .num.left b{color:#E0A442}
+  .bar{background:#23312E}
+  .sumnote b,.sresult b,.meta .wk,.blines,.mapnote b,.hist-row .hd,.dlg p{color:#C5D5D0}
+  .viewtog{background:#1D2725;border-color:var(--line)}
+  .vt{color:#9EB0AA}
+  .vt.on{background:#283633;color:#EAF1EF}
+  .addbtn{background:#17201E;border-color:#264E45;color:#2CC5A8}
+  .addbtn:active{background:#1D2E2A}
+  .tab{color:#B8C9C3}
+  .tab b{color:#8AA099}
+  .tab.on{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
+  .search>svg{stroke:#8AA099}
+  #q-clear{background:#25332F;color:#A7B8B2}
+  .card.done{background:#132622;border-color:#205246}
+  .check{background:#1D2826;border-color:#354C46}
+  .seq{background:#1A352F;border-color:#2A554B;color:#7CD8C4}
+  .card.done .seq{background:#152C27;border-color:#2A5C4F;color:#7CD8C4}
+  .card.done .name,.card.done .cust{color:#6FC8B5}
+  .chip{background:#2E2414;border-color:#4E3C1D;color:#E5B155}
+  .chip.date{background:var(--mint);border-color:#224A42;color:#4CD1B8}
+  .meta .tel-no,.hist-sub b,.mylocbtn{color:#35C5AA}
+  .meta .note,.cond,.hist-row .hn,.hist-empty,.hist-src{color:#869993}
+  button.vdate{background:var(--mint);border-color:#244E45;color:#4CD1B8}
+  .card.done button.vdate{background:#183630;border-color:#285B50;color:#6AD4BF}
+  button.vdate.add{background:#17201E;border-color:#344B45;color:#8EA59E}
+  .vbtn.del,.btn.del,#mc-del{background:#281917;border-color:#4B2B26;color:#E57A6B}
+  .btn.tel{background:#172522;border-color:#254940;color:#42C7AE}
+  .btn.off{background:#141C1B;border-color:#2A3834;color:#6E817B}
+  .memo,.fld input,.fld select,.lockbox input{background:#121A18;border-color:var(--line);color:var(--ink)}
+  .memo:focus,.fld input:focus,.fld select:focus,.lockbox input:focus{background:#17201E;border-color:#14A38B}
+  .memo::placeholder{color:#677A74}
+  .when.t{background:#1D2725;border-color:var(--line);color:#B8C9C3}
+  .blines i.amt,.hist-row .hm{color:#4CD1B8}
+  .bchk{background:#2B2113;border-color:#B57B2C}
+  .chkcap.aft,.card.done .chkcap.aft{color:#D99B45}
+  .sec{color:#8EA59E}
+  .sec:before,.sec:after{background:var(--line)}
+  .foot{color:#7C8E87}
+  #map,#f-map{background:#1A2321;border-color:var(--line)}
+  .mylocbtn{background:#17201E;border-color:#284840}
+  .mc{border-color:#2A433D;box-shadow:0 12px 28px rgba(0,0,0,.55)}
+  .mc-x,.sheet-x,.hist-x{background:#24312E;color:#A7B8B2}
+  .posbanner{background:rgba(23,32,30,.96);border-color:#5E3029}
+  .posbanner b{color:#E97C6D}
+  .posbanner span{color:#9EB0AA}
+  .posbanner .pb-x{background:#23312E;color:#C5D5D0}
+  .mc-acts .btn.tmap{background:#271B19;border-color:#4E2F2A;color:#E98779}
+  .mc-acts .btn.kakao{background:#282414;border-color:#4E441F;color:#E5CA5B}
+  .mc-acts .btn.pos{background:#172522;border-color:#254940;color:#42C7AE}
+  .mc-acts .btn.pos.re{background:#1B2523;border-color:var(--line);color:#9EB0AA}
+  .mc-acts .btn.pos.x{background:#271B19;border-color:#4E2F2A;color:#E98779}
+  .hist-row,.fres{border-bottom-color:#202B28}
+  .fres:active{background:#1E2A27}
+  .findbtn{background:#162723;border-color:#264E45;color:#42C7AE}
+  .sbtn{background:#1C2725;border-color:var(--line);color:#C5D5D0}
+  .sbtn.ghost{background:#141C1B;color:#9EB0AA}
+  .sbtn.main{background:var(--hana-deep);border-color:var(--hana-deep);color:#fff}
+  .savebar{background:rgba(20,28,26,.94);border-top-color:var(--line)}
+  .boot{background:rgba(15,21,20,.94)}
+  #lock{background:linear-gradient(158deg,#003028 0%,#00493C 58%,#096B5A 100%)}
+}
 </style>
 </head>
 <body>
