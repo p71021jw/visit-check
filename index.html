@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta id="pwaThemeColor" name="theme-color" content="#00453A">
+<meta id="pwaThemeColor" name="theme-color" content="#F3F6F5">
 <meta name="color-scheme" content="light dark">
 <script>
 (function() {
@@ -12,7 +12,7 @@
     var meta = document.getElementById('pwaThemeColor');
     if (!meta) return;
     var isDark = mq ? mq.matches : false;
-    var target = isDark ? '#0F1514' : '#00453A';
+    var target = isDark ? '#0F1514' : '#F3F6F5';
     if (meta.getAttribute('content') !== target) meta.setAttribute('content', target);
   }
   syncThemeColor();
