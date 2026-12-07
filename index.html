@@ -1468,6 +1468,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
      데이터는 시트 '잔금_이력' 탭(API action=history)에서 가져오고, 한 번 받은 것은
      이 화면이 살아 있는 동안만 기억해 둔다(같은 곳을 다시 눌러도 기다리지 않게). */
   var HIST = { cache: {}, key: '', req: 0 };
+  var HIST_EXTRA_ALIAS = {
+    '수목원풍경채현대': ['수목원풍경채현대', '대곡풍경채현대', '수목원현대', '진천현대']
+  };
 
   /** 만원 단위 숫자 → '163억 8,640만원' */
   function wonText(v) {
@@ -1502,6 +1505,61 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (cached) { paintHistory(cached); return; }
 
     var req = ++HIST.req;
+    var aliases = HIST_EXTRA_ALIAS[nm];
+    if (aliases && aliases.length > 1) {
+      var pending = aliases.length, failed = null, parts = [];
+      function finishAlias() {
+        if (--pending > 0) return;
+        if (!parts.length) {
+          var msg = (failed && failed.error) ? String(failed.error) : '';
+          $('hist-body').innerHTML = (!failed || /알 수 없는 요청/.test(msg))
+            ? '<div class="hist-empty">Code.gs 새 버전 배포 후 조회됩니다.<br>배포가 끝나면 새로고침해 주세요.</div>'
+            : '<div class="hist-empty">' + esc(msg || '이력을 불러오지 못했습니다') + '</div>';
+          return;
+        }
+        var seen = {}, items = [], srcs = [], total = 0, missing = 0, latest = '';
+        parts.forEach(function (p) {
+          (p.sources || []).forEach(function (s) { if (s && srcs.indexOf(s) < 0) srcs.push(s); });
+          (p.items || []).forEach(function (it) {
+            var k = [it.date || '', it.customer || '', it.amount == null ? '' : it.amount, it.note || ''].join('\x00');
+            if (seen[k]) return;
+            seen[k] = 1;
+            items.push(it);
+            if (it.amount !== null && it.amount !== undefined && it.amount !== '' && isFinite(Number(it.amount))) {
+              total += Number(it.amount);
+            } else {
+              missing++;
+            }
+            if (it.date && it.date > latest) latest = it.date;
+          });
+        });
+        items.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+        var merged = {
+          ok: true, name: nm, count: items.length, totalManwon: total,
+          missingAmount: missing, latest: latest, sources: srcs, items: items
+        };
+        HIST.cache[nm] = merged;
+        paintHistory(merged);
+      }
+      aliases.forEach(function (al) {
+        srv('getHistory', [al], function (res) {
+          if (req !== HIST.req || HIST.key !== nm) return;
+          if (res && res.code === 'auth') { lockOut(res.error || '비밀번호가 다시 필요합니다'); return; }
+          if (!res || res.ok !== true) {
+            if (!failed) failed = res || { error: '이력을 불러오지 못했습니다' };
+          } else {
+            parts.push(res);
+          }
+          finishAlias();
+        }, function (err) {
+          if (req !== HIST.req || HIST.key !== nm) return;
+          if (!failed) failed = { error: (err && err.message) || '연결을 확인해 주세요' };
+          finishAlias();
+        });
+      });
+      return;
+    }
+
     srv('getHistory', [nm], function (res) {
       if (req !== HIST.req || HIST.key !== nm) return;      /* 그 사이 다른 곳을 눌렀다 */
       if (res && res.code === 'auth') { lockOut(res.error || '비밀번호가 다시 필요합니다'); return; }
