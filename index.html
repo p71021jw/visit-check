@@ -820,10 +820,17 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   var ICON_TRASH = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7h15.6M9.6 7V4.9h4.8V7M6.6 7l.8 12.1h9.2L17.4 7M10.1 10.6v5.4M13.9 10.6v5.4"/></svg>';
 
   /* ── 상태 ─────────────────────────────────────────── */
-  /* 주소 끝 ?week=1~4 로 들어오면 그 주차 탭을 바로 연다. (?view=map 이면 지도부터) */
+  /* 주소 끝 ?week=1~4 로 들어오면 그 주차 탭을, 없으면 오늘 날짜가 속한 주(월~일)의 목요일 기준 1~4주차를 연다. */
+  function defaultWeekTab() {
+    var d = new Date();
+    var monOffset = (d.getDay() + 6) % 7;
+    var thu = new Date(d.getFullYear(), d.getMonth(), d.getDate() - monOffset + 3);
+    var wk = Math.min(4, Math.ceil(thu.getDate() / 7));
+    return wk + '주차';
+  }
   function weekTabFromUrl() {
     var m = /[?&]week=([1-4])(?:&|$)/.exec(location.search || '');
-    return m ? (m[1] + '주차') : '전체';
+    return m ? (m[1] + '주차') : defaultWeekTab();
   }
   function viewFromUrl() {
     return /[?&]view=map(?:&|$)/.test(location.search || '') ? 'map' : 'list';
