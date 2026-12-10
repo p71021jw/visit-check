@@ -1602,13 +1602,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
 
   function pctOf(done, total) { return total ? Math.round(done / total * 100) : 0; }
 
-  /** 잔금 탭 순서 — 잔금완료가 안 된 잔금부터(잔금일 빠른 순), 완료된 잔금은 최근 순 */
+  /** 잔금 탭 순서 — 잔금완료 여부와 무관하게 잔금일 빠른 순(같은 날은 시트 행 순서) */
   function sortBal() {
     S.bal.sort(function (a, b) {
-      var da = a.checked ? 1 : 0, db = b.checked ? 1 : 0;
-      if (da !== db) return da - db;
       var x = String(a.date || '9999-12-31'), y = String(b.date || '9999-12-31');
-      if (x !== y) return da === 0 ? (x < y ? -1 : 1) : (x > y ? -1 : 1);
+      if (x !== y) return x < y ? -1 : 1;
       return Number(a.row) - Number(b.row);
     });
   }
@@ -1724,7 +1722,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       weeks[w].sort(function (a, b) { return Number(a.no || 0) - Number(b.no || 0); });
       weeks[w].forEach(function (it, i) { S.seqByKey[keyOf(it)] = String(i + 1); });
     });
-    /* 잔금 탭 번호 — 목록 순서(잔금일 빠른 미완료 먼저). 시트 번호가 없을 때만 쓰인다 */
+    /* 잔금 탭 번호 — 목록 순서(잔금일 빠른 순, 잔금완료 여부 무관). 시트 번호가 없을 때만 쓰인다 */
     S.balSeqByKey = {};
     S.bal.forEach(function (it, i) { S.balSeqByKey[keyOf(it)] = String(i + 1); });
   }
