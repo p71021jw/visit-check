@@ -188,16 +188,24 @@ button.vdate.add{color:#5E8077;background:#fff;border:1px dashed #BCD5CD;font-we
 .vbtn:active{transform:scale(.97)}
 /* 지도 하단 카드의 방문일 — 카드가 좁으니 위 여백만 조금 줄인다 */
 .mc-info .vdslot{margin:3px 0 0}
-.acts{display:flex;gap:6px;margin-top:9px}
-.btn{flex:1;height:37px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;
-  border:1px solid #D6E4DF;background:#fff;color:#2C544A;font-size:11.5px;font-weight:600;text-decoration:none}
+.acts{display:flex;gap:5px;margin-top:9px}
+.btn{flex:1;height:37px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:10px;
+  border:1px solid #D6E4DF;background:#fff;color:#2C544A;font-size:11.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .btn .ico{width:14px;height:14px;flex:0 0 auto}
 .btn.tel{border-color:#BCDBD1;color:#00695A;background:#FAFDFC}
 .btn.off{color:#A6B6B1;border-style:dashed;background:#FBFCFC}
-/* 카드의 [삭제] — 체크·지도와 헷갈리지 않게 오른쪽 끝에 좁고 흐린 붉은색으로 */
-.btn.del{flex:0 0 auto;width:58px;color:#A6462F;border-color:#EBD6CF;background:#FFFCFB;font-weight:700}
+/* 카드의 [삭제]·[수정] — 체크·지도와 헷갈리지 않게 오른쪽 끝에 좁게 배치 */
+.btn.del{flex:0 0 auto;width:54px;color:#A6462F;border-color:#EBD6CF;background:#FFFCFB;font-weight:700;padding:0 4px;gap:3px}
 .btn.del:active{background:#FBEFEB}
 .btn.del .ico{width:13px;height:13px}
+.btn.edit{flex:0 0 auto;width:54px;color:#00695A;border-color:#BCDBD1;background:#F3FAF7;font-weight:700;padding:0 4px;gap:3px}
+.btn.edit:active{background:#E3F3ED}
+.btn.edit .ico{width:13px;height:13px}
+@media (max-width:359.98px){
+  .acts{gap:4px}
+  .acts .btn{font-size:11px;padding:0 3px;gap:3px}
+  .btn.del,.btn.edit{width:50px}
+}
 .btn:active{transform:scale(.985);background:#F3F8F6}
 .memo{width:100%;margin-top:8px;padding:9px 10px;border-radius:9px;border:1px solid #E1EBE7;background:#FBFDFC;
   font:inherit;font-size:11.5px;color:var(--ink)}
@@ -355,11 +363,14 @@ body.mc-open #map{height:calc(100vh - 503px);height:calc(100dvh - 503px);min-hei
 .mc-acts .btn.pos.re{border-color:#D7E3DF;color:#4C635C;background:#FAFCFB}
 .mc-acts .btn.pos.re:disabled{color:#A6B6B1;border-style:dashed;background:#FBFCFC}
 .mc-acts .btn.pos.x{border-color:#EED3CD;color:#A62B1A;background:#FFFBFA}
-/* 위치수정이 세 칸을 차지하고, [삭제]는 목록 카드의 [삭제]와 같은 흐린 붉은색으로 오른쪽 한 칸 */
-#mc-pos{grid-column:span 3}
+/* 위치수정이 두 칸, [삭제]와 [수정]이 오른쪽에 각 한 칸씩 */
+#mc-pos{grid-column:span 2}
 #mc-del{grid-column:span 1;min-width:0;color:#A6462F;border-color:#EBD6CF;background:#FFFCFB;font-weight:700}
 #mc-del .ico{width:13px;height:13px}
 #mc-del:active{background:#FBEFEB}
+#mc-edit{grid-column:span 1;min-width:0;color:#00695A;border-color:#BCDBD1;background:#F3FAF7;font-weight:700}
+#mc-edit .ico{width:13px;height:13px}
+#mc-edit:active{background:#E3F3ED}
 /* 위치수정 중에는 저장·다시 찍기·취소 세 칸으로 — 4칸 격자를 3칸으로 */
 .mc-acts.sub.editing{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:359.98px){
@@ -552,6 +563,7 @@ body.sheet-open,body.dlg-open{overflow:hidden}
   .card.done button.vdate{background:#183630;border-color:#285B50;color:#6AD4BF}
   button.vdate.add{background:#17201E;border-color:#344B45;color:#8EA59E}
   .vbtn.del,.btn.del,#mc-del{background:#281917;border-color:#4B2B26;color:#E57A6B}
+  .btn.edit,#mc-edit{background:#172522;border-color:#254940;color:#42C7AE}
   .btn.tel{background:#172522;border-color:#254940;color:#42C7AE}
   .btn.off{background:#141C1B;border-color:#2A3834;color:#6E817B}
   .memo,.fld input,.fld select,.lockbox input{background:#121A18;border-color:var(--line);color:var(--ink)}
@@ -691,6 +703,7 @@ body.sheet-open,body.dlg-open{overflow:hidden}
     <div class="mc-acts sub" id="mc-posacts">
       <button class="btn pos" id="mc-pos" type="button" aria-label="지도에서 핀 위치 수정"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21.2s6.6-6.1 6.6-10.7a6.6 6.6 0 0 0-13.2 0C5.4 15.1 12 21.2 12 21.2z"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor" stroke="none"/></svg>위치수정</button>
       <button class="btn mcdel" id="mc-del" type="button" data-act="mdel" aria-label="지도 카드에서 명단 삭제"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7h15.6M9.6 7V4.9h4.8V7M6.6 7l.8 12.1h9.2L17.4 7M10.1 10.6v5.4M13.9 10.6v5.4"/></svg>삭제</button>
+      <button class="btn mcedit" id="mc-edit" type="button" data-act="medit" aria-label="지도 카드에서 중개사 수정"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>수정</button>
       <button class="btn pos save" id="mc-pos-save" type="button" hidden disabled>이 위치로 저장</button>
       <button class="btn pos re" id="mc-pos-re" type="button" hidden disabled>다시 찍기</button>
       <button class="btn pos x" id="mc-pos-x" type="button" hidden>취소</button>
@@ -818,6 +831,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   var ICON_TMAP = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20.5 3.5 3.6 10.4l6.9 2.6 2.6 6.9z"/></svg>';
   var ICON_KAKAO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.9c-4.9 0-8.9 3.1-8.9 6.9 0 2.5 1.7 4.6 4.2 5.9l-1 3.4 3.8-2.2c.6.1 1.3.2 1.9.2 4.9 0 8.9-3.1 8.9-6.9S16.9 3.9 12 3.9z"/></svg>';
   var ICON_TRASH = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7h15.6M9.6 7V4.9h4.8V7M6.6 7l.8 12.1h9.2L17.4 7M10.1 10.6v5.4M13.9 10.6v5.4"/></svg>';
+  var ICON_EDIT = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 
   /* ── 상태 ─────────────────────────────────────────── */
   /* 주소 끝 ?week=1~4 로 들어오면 그 주차 탭을, 없으면 오늘 날짜가 속한 주(월~일)의 목요일 기준 1~4주차(5주차는 '전체')를 연다. */
@@ -1420,6 +1434,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     } else if (method === 'addBroker') {
       task = apiPost({ action: 'addBroker', name: args[0], week: args[1], course: args[2],
         category: args[3], phone: args[4], address: args[5], lat: args[6], lng: args[7], memo: args[8] });
+    } else if (method === 'updateBroker') {
+      task = apiPost({ action: 'updateBroker', row: args[0], origName: args[1], name: args[2], week: args[3],
+        course: args[4], category: args[5], phone: args[6], address: args[7], lat: args[8], lng: args[9], memo: args[10] });
     } else if (method === 'deleteBroker') {
       task = apiPost({ action: 'deleteBroker', row: args[0], name: args[1] });
     } else {
@@ -1850,6 +1867,10 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
           ' rel="noopener" aria-label="' + esc(it.name || it.client) + ' 지도 보기">' + ICON_PIN + mapLabel + '</a>' +
         '<button class="btn del" type="button" data-act="del" aria-label="' +
           esc(it.name || it.client) + ' 명단에서 삭제">' + ICON_TRASH + '삭제</button>' +
+        (it.type === 'regular'
+          ? '<button class="btn edit" type="button" data-act="edit" aria-label="' +
+              esc(it.name || '') + ' 정보 수정">' + ICON_EDIT + '수정</button>'
+          : '') +
       '</div>' +
       '<input class="memo" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="' + memoPh +
         '" aria-label="' + esc((it.name || it.client || '') + ' 메모') + '" value="' + esc(memoVal) + '">' +
@@ -2433,9 +2454,11 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (banner) banner.hidden = !on;
     pinsPassThrough(on);   /* 번호 핀이 손가락 입력을 받지 않도록 */
     $('mc-pos').hidden = on;
-    /* 위치수정 중에는 [삭제]를 숨긴다 — 카드 줄은 저장·다시 찍기·취소 세 칸 */
+    /* 위치수정 중에는 [삭제]와 [수정]을 숨긴다 — 카드 줄은 저장·다시 찍기·취소 세 칸 */
     var mcdel = $('mc-del');
     if (mcdel) mcdel.hidden = on;
+    var mcedit = $('mc-edit');
+    if (mcedit) mcedit.hidden = on;
     var posacts = $('mc-posacts');
     if (posacts) posacts.classList.toggle('editing', on);
     $('mc-pos-save').hidden = !on;
@@ -3249,7 +3272,7 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
      삭제: 서버가 그 줄의 상호를 대조해 같은 때만 지운다(2단계 확인 → API).
      둘 다 Apps Script addBroker·deleteBroker 가 있어야 하므로, 예전 코드가 올라가
      있으면 '배포가 필요합니다' 안내를 띄운다. */
-  var ADDM = { on: false, map: null, pin: null, seq: 0, saving: false, kakao: false, results: [], syncing: false };
+  var ADDM = { on: false, mode: 'add', editItem: null, map: null, pin: null, seq: 0, saving: false, kakao: false, results: [], syncing: false };
   var DELM = { it: null, step: 0, busy: false };
 
   /** 입력한 좌표 글자 → 숫자, 빈 값 → null, 글자 → NaN */
@@ -3310,6 +3333,8 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
   function openAddModal() {
     if (!S.ready || !$('lock').hidden) { toast('시트를 불러온 뒤에 추가할 수 있습니다'); return; }
     ADDM.on = true;
+    ADDM.mode = 'add';
+    ADDM.editItem = null;
     ADDM.saving = false;
     ADDM.seq++;
     ADDM.results = [];
@@ -3318,6 +3343,9 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     $('f-lng').value = '';
     $('f-cat').value = '개척';
     $('f-week').value = /^[1-4]주차$/.test(S.tab) ? S.tab : '1주차';
+    $('add-title').textContent = '중개사 추가';
+    var sub = $('addwrap').querySelector('.sheet-sub');
+    if (sub) sub.textContent = '구글 시트 정기방문_체크표에 새 줄로 들어갑니다';
     paintCourses();
     paintFindResults([]);
     $('f-mapbox').hidden = true;
@@ -3332,6 +3360,44 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     setTimeout(function () {
       if (ADDM.on && ADDM.map) { try { ADDM.map.relayout(); } catch (e) {} }
     }, 140);
+  }
+
+  function openEditModal(it) {
+    if (!S.ready || !$('lock').hidden) { toast('시트를 불러온 뒤에 수정할 수 있습니다'); return; }
+    if (!it || it.type !== 'regular') return;
+    ADDM.on = true;
+    ADDM.mode = 'edit';
+    ADDM.editItem = it;
+    ADDM.saving = false;
+    ADDM.seq++;
+    ADDM.results = [];
+    $('f-name').value = it.name || '';
+    $('f-week').value = /^[1-4]주차$/.test(it.week) ? it.week : '1주차';
+    $('f-cat').value = (String(it.cat || '').indexOf('기존') === 0) ? '기존' : '개척';
+    paintCourses();
+    $('f-course').value = it.course || '';
+    $('f-tel').value = it.tel || '';
+    $('f-addr').value = (it.addr && String(it.addr).indexOf('미확인') < 0) ? it.addr : '';
+    $('f-memo').value = (it.draft !== undefined ? it.draft : it.memo) || '';
+    var hasCoord = hasLL(it.lat, it.lng);
+    $('f-lat').value = hasCoord ? Number(it.lat).toFixed(6) : '';
+    $('f-lng').value = hasCoord ? Number(it.lng).toFixed(6) : '';
+    $('add-title').textContent = '중개사 수정';
+    var sub = $('addwrap').querySelector('.sheet-sub');
+    if (sub) sub.textContent = '수정한 내용이 구글 시트 정기방문_체크표에 반영됩니다';
+    paintFindResults([]);
+    $('f-mapbox').hidden = !hasCoord;
+    $('add-note').textContent = '';
+    var btn = $('add-save');
+    btn.disabled = false;
+    btn.textContent = '저장하기';
+    $('addwrap').hidden = false;
+    document.body.classList.add('sheet-open');
+    ensureKakaoForAdd();
+    setTimeout(function () {
+      if (ADDM.on && hasCoord) showAddPin(Number(it.lat), Number(it.lng));
+      else if (ADDM.on && ADDM.map) { try { ADDM.map.relayout(); } catch (e) {} }
+    }, 160);
   }
 
   function closeAddModal() {
@@ -3515,18 +3581,25 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       lng: ln,
       memo: $('f-memo').value.trim()
     };
+    var isEdit = (ADDM.mode === 'edit' && ADDM.editItem);
+    var editIt = isEdit ? ADDM.editItem : null;
     ADDM.saving = true;
     var btn = $('add-save');
     btn.disabled = true;
-    btn.textContent = '추가 중…';
-    setStatus('busy', '시트에 추가 중…');
-    srv('addBroker', [body.name, body.week, body.course, body.category, body.phone,
-      body.address, body.lat, body.lng, body.memo], function (res) {
+    btn.textContent = isEdit ? '저장 중…' : '추가 중…';
+    setStatus('busy', isEdit ? '시트 수정 중…' : '시트에 추가 중…');
+    var method = isEdit ? 'updateBroker' : 'addBroker';
+    var args = isEdit
+      ? [editIt.row, editIt.name, body.name, body.week, body.course, body.category,
+         body.phone, body.address, body.lat, body.lng, body.memo]
+      : [body.name, body.week, body.course, body.category, body.phone,
+         body.address, body.lat, body.lng, body.memo];
+    srv(method, args, function (res) {
       ADDM.saving = false;
       btn.disabled = false;
-      btn.textContent = '추가하기';
+      btn.textContent = isEdit ? '저장하기' : '추가하기';
       if (!res || res.ok !== true) {
-        var msg = (res && res.error) ? String(res.error) : '추가하지 못했습니다';
+        var msg = (res && res.error) ? String(res.error) : (isEdit ? '수정하지 못했습니다' : '추가하지 못했습니다');
         if (staleApi(msg)) {
           $('add-note').textContent = 'Apps Script 최신 코드(Code_crud) 배포가 필요합니다.\n' +
             'script.google.com 에 붙여넣고 [배포 → 새 버전]을 한 뒤 다시 시도해 주세요.';
@@ -3539,6 +3612,21 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       }
       closeAddModal();
       setStatus('saved');
+      var targetKey = 'r' + res.row;
+      if (isEdit) {
+        if (M.selKey === keyOf(editIt)) M.selKey = targetKey;
+        if (res.week && S.tab !== '전체' && S.tab !== res.week) S.tab = res.week;
+        toast(res.name + ' 수정 완료');
+        fetchBoard(function () {
+          var updated = S.byKey[targetKey];
+          if (S.view === 'map') {
+            if (updated && !$('mapcard').hidden) showMapCard(updated);
+          } else {
+            setTimeout(function () { scrollListToKey(targetKey); }, 80);
+          }
+        });
+        return;
+      }
       if (res.week && S.tab !== '전체' && S.tab !== res.week) S.tab = res.week;
       if (S.q) { S.q = ''; $('q').value = ''; $('q-clear').classList.remove('on'); }
       if (S.view !== 'list') {
@@ -3549,14 +3637,13 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
         closeMapCard();
       }
       toast(res.name + ' 추가 · 정기 ' + res.total + '곳');
-      var newKey = 'r' + res.row;
       fetchBoard(function () {
-        setTimeout(function () { scrollListToKey(newKey); }, 80);
+        setTimeout(function () { scrollListToKey(targetKey); }, 80);
       });
     }, function (err) {
       ADDM.saving = false;
       btn.disabled = false;
-      btn.textContent = '추가하기';
+      btn.textContent = isEdit ? '저장하기' : '추가하기';
       $('add-note').textContent = (err && err.message) || '연결을 확인해 주세요';
       setStatus('failed');
     });
@@ -3661,6 +3748,15 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       var dcard = delBtn.closest('.card');
       var dit = dcard ? S.byKey[dcard.dataset.key] : null;
       if (dit) openDelete(dit);
+      return;
+    }
+    /* 카드의 [수정] — 중개사 정보 수정 창 열기 */
+    var editBtn = ev.target.closest('[data-act="edit"]');
+    if (editBtn) {
+      ev.preventDefault();
+      var ecard = editBtn.closest('.card');
+      var eit = ecard ? S.byKey[ecard.dataset.key] : null;
+      if (eit) openEditModal(eit);
       return;
     }
     /* 중개사 상호 → 잔금 이력 팝업 (완료 체크보다 먼저 처리: 이름이 카드 윗줄 안에 있다) */
@@ -3799,6 +3895,14 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       ev.preventDefault();
       var dit = M.selKey ? S.byKey[M.selKey] : null;
       if (dit && dit.type === 'regular') openDelete(dit);
+      return;
+    }
+    /* 지도 하단 카드의 [수정] — 중개사 정보 수정 창 열기 */
+    var medit = ev.target.closest('[data-act="medit"]');
+    if (medit) {
+      ev.preventDefault();
+      var eit = M.selKey ? S.byKey[M.selKey] : null;
+      if (eit && eit.type === 'regular') openEditModal(eit);
       return;
     }
     /* 지도 카드의 중개사 상호 → 잔금 이력 팝업 */
