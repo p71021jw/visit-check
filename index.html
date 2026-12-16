@@ -2175,13 +2175,14 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', seq + '번 ' + pinName);
       el.attachEvent ? el.attachEvent('onclick', mkClick(it)) : el.addEventListener('click', mkClick(it));
+      var isSel = (keyOf(it) === M.selKey);
       var ov = new kakao.maps.CustomOverlay({
         position: pos,
         content: el,
         xAnchor: 0.5,
         yAnchor: 1,
         clickable: true,
-        zIndex: 3
+        zIndex: isSel ? 20 : 3
       });
       ov.setMap(map);
       M.overlays.push(ov);
@@ -2232,10 +2233,13 @@ var KAKAO_JS_KEY = '6dec0cea3f5eefdc44ee5ec326f9840a';
     if (!kakao) return;
     for (var i = 0; i < M.overlays.length && i < items.length; i++) {
       var it = items[i];
-      var el = M.overlays[i].getContent();
+      var ov = M.overlays[i];
+      var el = ov.getContent();
       if (!el) continue;
-      var cls = 'pin' + (it.checked ? ' done' : '') + (keyOf(it) === M.selKey ? ' sel' : '');
+      var isSel = (keyOf(it) === M.selKey);
+      var cls = 'pin' + (it.checked ? ' done' : '') + (isSel ? ' sel' : '');
       if (el.className !== cls) el.className = cls;
+      if (ov.setZIndex) ov.setZIndex(isSel ? 20 : 3);
     }
   }
 
